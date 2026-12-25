@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Window Seat</title>
+<meta name="description" content="Fly over the real world and visit the seven wonders. A gentle learning game for phones and computers.">
+<meta name="theme-color" content="#12343b">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Window Seat">
+<link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-180.png">
+<script>if(location.protocol!=='file:')document.write('<link rel="manifest" href="manifest.webmanifest">')</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.145.0/Build/Cesium/Widgets/CesiumWidget/CesiumWidget.css">
+<style>
+@font-face{font-family:Fredoka;font-weight:300 700;font-display:swap;src:url(fonts/fredoka-latin-ext-wght-normal.woff2) format("woff2");unicode-range:U+100-2BA,U+1E00-1E9F}
+@font-face{font-family:Fredoka;font-weight:300 700;font-display:swap;src:url(fonts/fredoka-latin-wght-normal.woff2) format("woff2");unicode-range:U+0-FF,U+131,U+152-153,U+2000-206F,U+20AC,U+2122}
+:root{--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--ink:#12343b;--paper:#fffaf0;--sun:#ffc531;--coral:#e4513a;--line:#12343b26}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#8fcbe0;color:var(--ink);font:500 17px/1.4 Fredoka,"Trebuchet MS",sans-serif}
+#world{position:absolute;inset:0;touch-action:none}
+#world .cesium-widget,#world canvas{width:100%;height:100%}
+.cesium-widget-credits{font-size:11px!important}
+button,input{font:inherit;color:inherit}
+button{min-height:48px;padding:8px 18px;border:0;border-radius:24px;background:var(--paper);cursor:pointer;box-shadow:0 3px 0 #12343b40}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 #12343b40}
+button:disabled{opacity:.5;cursor:default}
+button[aria-pressed=true],.main{background:var(--sun)}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+[hidden]{display:none!important}
+.hud{position:absolute;display:flex;gap:10px;z-index:2}
+#top{top:14px;left:14px;right:14px;justify-content:space-between;align-items:flex-start;pointer-events:none}
+#top>*{pointer-events:auto}
+.pill{display:flex;align-items:center;gap:10px;background:var(--paper);border-radius:24px;padding:8px 18px;min-height:48px;box-shadow:0 3px 0 #12343b40}
+#left,#menu{display:flex;flex-wrap:wrap;gap:10px}
+#menu{justify-content:flex-end}
+.coin{width:24px;height:24px;border-radius:50%;background:var(--sun);border:3px solid #d99a0b;flex:none}
+#coins{font-size:22px;font-weight:600}
+#arrow{width:22px;height:22px;flex:none;fill:var(--coral)}
+#bottom{bottom:34px;left:50%;transform:translateX(-50%);flex-direction:column;align-items:center}
+#rides{display:flex;gap:8px}
+#read{background:#12343bcc;color:#fff;border-radius:16px;padding:4px 14px;font-size:15px;white-space:nowrap}
+.pad{bottom:34px;display:grid;gap:8px}
+.pad button{width:64px;height:64px;padding:0;border-radius:18px;background:#fffaf0dd;touch-action:none;user-select:none;-webkit-user-select:none}
+.pad button.on{background:var(--sun)}
+.pad svg{width:28px;height:28px;fill:var(--ink);display:block;margin:auto;pointer-events:none}
+#drive{left:18px;grid-template-columns:repeat(3,64px)}
+#drive [data-k=fwd]{grid-column:2}#drive [data-k=left]{grid-column:1;grid-row:2}#drive [data-k=back]{grid-column:2;grid-row:2}#drive [data-k=right]{grid-column:3;grid-row:2}
+#lift{right:18px}
+#toast{position:absolute;z-index:3;top:88px;left:50%;transform:translateX(-50%);width:min(460px,calc(100% - 28px));background:var(--paper);border-radius:20px;padding:14px 20px;text-align:center;box-shadow:0 4px 0 #12343b40;pointer-events:none}
+#toast b{display:block;font-size:21px;font-weight:600}
+#toast span{font-weight:400}
+#top{margin:var(--t) var(--r) 0 var(--l)}#toast{margin-top:var(--t)}.pad,#bottom{margin-bottom:var(--b)}#drive{margin-left:var(--l)}#lift{margin-right:var(--r)}#start div{padding-bottom:calc(56px + var(--b))}#dPhotos{padding:var(--t) var(--r) var(--b) var(--l)!important}
+body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}button{touch-action:manipulation}#world,.hud,.stamp{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#picwait{position:absolute;color:#fff;padding:20px;max-width:340px;place-self:center;grid-area:1/1;position:static;text-align:center}#pic{grid-area:1/1}
+#start{position:absolute;inset:0;z-index:5;display:flex;align-items:flex-end;background:linear-gradient(#12343b00 25%,#12343bd9)}
+#start div{padding:32px clamp(20px,6vw,80px) 56px;color:#fff;max-width:720px}
+h1{font-size:clamp(44px,9vw,84px);line-height:1;margin:0 0 12px;font-weight:600}
+#start p{font-size:20px;font-weight:400;margin:0 0 22px}
+#start button{color:var(--ink);font-size:21px;padding:12px 32px}
+dialog{border:0;border-radius:26px;background:var(--paper);color:var(--ink);padding:24px;width:min(720px,calc(100% - 24px));max-height:86vh;overflow:auto}
+dialog::backdrop{background:#12343b99}
+dialog header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+h2{font-size:30px;margin:0;font-weight:600}
+h3{font-size:20px;margin:22px 0 4px;font-weight:600}
+dialog p{font-weight:400;margin:4px 0 12px}
+dialog button:not(.main){background:#e8f1ee}
+form{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+input{flex:1 1 200px;min-width:0;min-height:48px;border:2px solid var(--line);border-radius:16px;padding:8px 14px;background:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.grid button{border-radius:18px;text-align:left;box-shadow:none;line-height:1.25}
+.grid small{display:block;font-weight:400;font-size:14px;margin-top:2px}
+.row{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:12px 0;border-top:2px solid var(--line)}
+.row small{display:block;font-weight:400;font-size:15px}
+.row button{flex:none}
+#card{background:var(--paper);border-radius:22px;padding:12px 18px;box-shadow:0 4px 0 #12343b40;width:min(440px,calc(100vw - 440px));text-align:center}
+#card p{margin:0 0 10px}#card p:has(+div:empty){margin:0}
+.row2{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+#dPhotos{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border-radius:0;padding:0;background:#0d2429;color:#fff;overflow:hidden}
+#dPhotos[open]{display:grid;grid-template-rows:minmax(0,1fr) auto}
+#dPhotos img{width:100%;height:100%;object-fit:contain;display:block}
+#cap{padding:14px clamp(14px,4vw,48px) 18px;background:#12343b;display:grid;gap:10px}
+#cap p{font-size:clamp(18px,2.4vw,23px);line-height:1.35;margin:0;max-width:60ch;font-weight:500}
+#cap h2{font-size:26px}#cap small{font-size:13px;font-weight:400}#cap a{color:#ffd766}
+#cap button{color:var(--ink)}#cap .row2{justify-content:flex-start}
+#dQuiz img{width:100%;height:min(26vh,300px);object-fit:cover;border-radius:16px;display:block;margin-bottom:14px}
+#answers{display:grid;gap:10px;margin:12px 0}
+#answers button{text-align:left;border-radius:16px;box-shadow:none;font-size:18px}
+#answers button:disabled{opacity:.6}#answers button.right,#answers button.right:disabled{opacity:1;background:#bfe5c3}#answers button.wrong{background:#f6cfc6}
+.stamp{width:180px;height:180px;border:6px double var(--coral);border-radius:50%;margin:6px auto 12px;padding:8px;display:grid;place-content:center;text-align:center;color:var(--coral);font-weight:600;font-size:18px;line-height:1.12;transform:rotate(-7deg)}
+.stamp svg{width:76px;margin:0 auto 2px;fill:currentColor}.stamp small{font-size:14px;font-weight:400}
+.stamps{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:10px}.stamps .stamp{width:128px;height:128px;padding:4px;font-size:14px;margin:4px auto}.stamps .stamp svg{width:54px}.stamps .stamp small{font-size:13px}
+dialog .stop,dialog .stop:not(.main){border-radius:20px;padding:4px;background:#e8f1ee;box-shadow:none}.stop .stamp{color:#4c6a70;border-color:currentColor;border-style:dashed;border-width:2px;transform:none}.stop.got .stamp{color:var(--coral);border:5px double var(--coral);transform:rotate(-7deg)}dialog .stop.main{background:var(--sun)}.stop.main .stamp{color:var(--ink)}
+.done{text-align:center}
+@media(max-width:760px){
+ #card{width:min(440px,calc(100vw - 24px))}
+ body{font-size:16px}#menu button,.pill{padding:6px 14px}
+ #bottom{bottom:212px}.pad{bottom:46px}#rides button{padding:6px 14px}
+ #top{flex-direction:column}#menu{justify-content:flex-start}#toast{top:176px}
+}
+@media(max-height:520px) and (min-width:560px){
+  #dPhotos[open]{grid-template:minmax(0,1fr)/minmax(0,1.5fr) minmax(250px,1fr)}#cap{overflow:auto;align-self:stretch;padding:14px 16px}#cap h2{font-size:20px}#picfact{font-size:16px}
+  #dQuiz{max-height:calc(100dvh - 12px)}#quiz:has(>img){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);column-gap:16px;align-items:start}#quiz>img{grid-row:1/9;height:min(56vh,230px);object-position:50% 30%;margin:0}#quiz>*:not(img){grid-column:2}#quiz>p{margin:0}#answers{gap:6px;margin:8px 0}#answers button{font-size:16px}
+}
+@media(max-height:340px) and (min-width:560px){#cap{padding:8px 12px!important;gap:6px}#cap h2{font-size:18px!important;margin:0}#picfact{font-size:15px!important;line-height:1.25!important}#cap button{min-height:40px;padding:4px 11px;font-size:14px}#cap .row2{gap:6px;flex-wrap:nowrap}#cap small{font-size:11px}}
+@media(max-height:520px){#card{width:min(440px,calc(100vw - 392px));padding:6px 12px;font-size:14px;line-height:1.25;display:flex;align-items:center;justify-content:center;gap:10px}#card p{margin:0}#card .row2{flex-wrap:nowrap;margin:0}#card button{padding:6px 12px;min-height:44px;font-size:14px}#bottom{bottom:26px}.pad button{width:52px;height:52px}#drive{grid-template-columns:repeat(3,52px)}}
+</style>
+</head>
+<body>
+<div id="world"></div>
+
+<div id="top" class="hud" hidden>
+  <div id="left">
+    <div class="pill"><i class="coin"></i><span id="coins" aria-label="Coins">0</span></div>
+    <div class="pill" id="goal"><svg id="arrow" viewBox="0 0 24 24"><path d="M12 1 21 22 12 17 3 22z"/></svg><span id="goaltext"></span></div>
+  </div>
+  <div id="menu">
+    <button id="bLeave" hidden>Leave lesson</button>
+    <button id="bPlaces">Places</button>
+    <button id="bShop">Upgrades</button>
+    <button id="bSet">Settings</button>
+  </div>
+</div>
+
+<div id="bottom" class="hud" hidden>
+  <div id="card" hidden role="status"><p id="cardtext"></p><div class="row2" id="cardbtns"></div></div>
+  <div id="read"></div>
+  <div id="rides"></div>
+</div>
+
+<div id="drive" class="hud pad" hidden>
+  <button data-k="fwd" aria-label="Forward"><svg viewBox="0 0 24 24"><path d="M12 4 22 19H2z"/></svg></button>
+  <button data-k="left" aria-label="Turn left"><svg viewBox="0 0 24 24"><path d="M4 12 19 2v20z"/></svg></button>
+  <button data-k="back" aria-label="Backward"><svg viewBox="0 0 24 24"><path d="M12 20 2 5h20z"/></svg></button>
+  <button data-k="right" aria-label="Turn right"><svg viewBox="0 0 24 24"><path d="M20 12 5 22V2z"/></svg></button>
+</div>
+<div id="lift" class="hud pad" hidden>
+  <button data-k="up" aria-label="Up"><svg viewBox="0 0 24 24"><path d="M12 2 21 12H15v10H9V12H3z"/></svg></button>
+  <button data-k="down" aria-label="Down"><svg viewBox="0 0 24 24"><path d="M12 22 3 12h6V2h6v10h6z"/></svg></button>
+</div>
+
+<div id="toast" role="status" hidden></div>
+
+<section id="start"><div>
+  <h1>Window Seat</h1>
+  <p id="intro">See the real world from wherever you are. Fly, drive or ride. You can't crash and there is no hurry.</p>
+  <button class="main" id="goLesson">Seven Wonders lesson</button>
+  <button id="go">Explore freely</button>
+</div></section>
+
+<dialog id="dPlaces"><header><h2>Where to?</h2><button data-close>Close</button></header>
+  <form id="search"><input id="q" aria-label="Search for a place" placeholder="Your home town, a street, a mountain" autocomplete="off"><button class="main">Search</button></form>
+  <div id="results" class="grid" style="margin-bottom:14px"></div>
+  <button class="main" id="pLesson" style="margin-bottom:14px">Seven Wonders lesson</button>
+  <div id="places" class="grid"></div></dialog>
+
+<dialog id="dPhotos" aria-label="Real photos"><p id="picwait" role="status">Loading photo</p><img id="pic" alt=""><div id="cap"><h2 id="picname"></h2><p id="picfact"></p>
+  <div class="row2"><button id="pPrev">Back</button><button id="pSay">Read aloud</button><button class="main" id="pNext">Next photo</button></div>
+  <small id="picby"></small></div></dialog>
+
+<dialog id="dTour"><header><h2>Seven Wonders</h2><button data-close>Close</button></header><p id="tourtext"></p><div id="stops" class="stamps"></div></dialog>
+
+<dialog id="dQuiz"><header><h2 id="qhead"></h2><button data-close>Close</button></header><div id="quiz"></div></dialog>
+
+<dialog id="dShop"><header><h2>Upgrades</h2><button data-close>Close</button></header>
+  <p>You have <b id="shopCoins"></b> coins.</p><div id="shop"></div></dialog>
+
+<dialog id="dSet"><header><h2>Settings</h2><button data-close>Close</button></header>
+  <div class="row"><span>Keep moving<small>Go forward without holding a button.<span id="cKey"> Press C to switch.</span></small></span><button id="sCruise"></button></div>
+  <div class="row"><span>Sound</span><button id="sSound"></button></div>
+  <div class="row"><span>Controls<small id="howto">Arrow keys move and turn. W and S go up and down. Drag to look around, scroll to zoom.</small></span></div>
+</dialog>
+
+<script>
+window.CESIUM_BASE_URL='https://cdn.jsdelivr.net/npm/cesium@1.145.0/Build/Cesium/';
+// Opened by double-click, browsers refuse the map engine's blob: workers. The same one-line loader works as a data: address.
+if(location.protocol==='file:'){const W=window.Worker;window.Worker=class extends W{constructor(u,o){
+  if(String(u).startsWith('blob:')&&o?.type==='module'){const x=new XMLHttpRequest();x.open('GET',u,false);x.send();u='data:text/javascript,'+encodeURIComponent(x.responseText)}
+  super(u,o)}}}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/cesium@1.145.0/Build/Cesium/Cesium.js"></script>
+<script>window.LESSONS={"taj": {"photos": [{"file": "taj0", "title": "The front of the Taj Mahal", "fact": "The Taj Mahal is a tomb, not a palace. Emperor Shah Jahan built it in memory of his wife, Mumtaz Mahal. Work began in about 1632.", "alt": "White marble tomb with a large dome and four towers, seen across the garden pool", "by": "Yann, edited by King of Hearts", "page": "https://commons.wikimedia.org/wiki/File:Taj_Mahal,_Agra,_India_edit2.jpg", "licence": "CC BY-SA 4.0", "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0", "change": "resized"}, {"file": "taj1", "title": "The river side", "fact": "The Yamuna river flows right behind the Taj Mahal. Can you see the two red buildings? One is a mosque, and the other is its matching twin.", "alt": "Taj Mahal seen across the Yamuna river, with two buffalo grazing in front", "by": "David Castor", "page": "https://commons.wikimedia.org/wiki/File:Taj_Mahal-10.jpg", "licence": "Public domain", "licenceUrl": "https://commons.wikimedia.org/wiki/File:Taj_Mahal-10.jpg", "change": "resized"}, {"file": "taj2", "title": "The Great Gate", "fact": "Visitors walk through this gate to reach the garden. It is made of red sandstone, and the white bands around the arch carry beautiful Arabic writing.", "alt": "Tall red sandstone gate with a white decorated arch and visitors in front", "by": "Jakub Hałun", "page": "https://commons.wikimedia.org/wiki/File:20191204_Great_Gate,_Taj_Mahal_0620_6532_DxO.jpg", "licence": "CC BY-SA 4.0", "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0", "change": "resized"}, {"file": "taj3", "title": "Flowers made of stone", "fact": "Look closely: these flowers are not painted. Craftsmen cut small pieces of coloured stone and fitted them into the white marble.", "alt": "Red, green and yellow stone flowers set into white marble above an arch", "by": "Yann", "page": "https://commons.wikimedia.org/wiki/File:Arch,_Taj_Mahal,_Agra,_India.jpg", "licence": "CC BY-SA 4.0", "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0", "change": "cropped and resized"}, {"file": "taj4", "title": "A minaret", "fact": "Four tall towers, called minarets, stand around the tomb. They lean outwards a little. It is said this was done so they would fall away from the tomb in an earthquake.", "alt": "Tall marble tower with three balconies in morning light", "by": "Sandip Dey", "page": "https://commons.wikimedia.org/wiki/File:One_of_the_four_minarets_of_Taj_Mahal.jpg", "licence": "CC BY 3.0", "licenceUrl": "https://creativecommons.org/licenses/by/3.0", "change": "cropped and resized"}], "quiz": [{"photo": 0, "ask": "Why did Shah Jahan build the Taj Mahal?", "answers": ["As a palace to live in", "In memory of his wife", "As a fort for his army"], "right": 1, "hint": "Think about the person he wanted to remember.", "why": "He built it in memory of Mumtaz Mahal."}, {"photo": 1, "ask": "Which river flows behind the Taj Mahal?", "answers": ["Yamuna", "Ganga", "Narmada"], "right": 0, "hint": "Its name starts with the letter Y.", "why": "The Yamuna flows right behind it."}, {"photo": 3, "ask": "How were these flowers made?", "answers": ["With paint", "With paper", "With coloured stones"], "right": 2, "hint": "They are hard and smooth, and rain does not wash them off.", "why": "Coloured stones were cut and fitted into the marble."}]}, "wall": {"photos": [{"file": "wall0", "title": "The Great Wall", "fact": "The Great Wall was built to protect China from attacks from the north. It is not one wall. It is many walls, built over about 2,000 years.", "alt": "Stone wall with steps leading up to a watchtower under a blue sky", "by": "Laika ac from UK", "page": "https://commons.wikimedia.org/wiki/File:Great_Wall_at_Mutianyu_(22602551077).jpg", "licence": "CC BY-SA 2.0", "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0", "change": "resized"}, {"file": "wall1", "title": "Over the mountains", "fact": "The wall climbs up and down steep hills. From high ground, guards could see people coming from far away.", "alt": "The wall winding over hills covered in autumn trees", "by": "Gerd Eichmann", "page": "https://commons.wikimedia.org/wiki/File:China-Grosse_Mauer-136-2012-gje.jpg", "licence": "CC BY-SA 4.0", "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0", "change": "resized"}, {"file": "wall2", "title": "A road on top", "fact": "The top of the wall is flat and wide like a road. Soldiers could walk along it quickly from one tower to the next.", "alt": "Wide paved path on top of the wall with brick sides", "by": "Another Believer", "page": "https://commons.wikimedia.org/wiki/File:Great_Wall_of_China_at_Mutianyu_in_November_2016_10.jpg", "licence": "CC BY-SA 4.0", "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0", "change": "resized"}, {"file": "wall3", "title": "Inside a watchtower", "fact": "Soldiers kept watch, rested and stored food inside towers like this one. The thick walls kept them safe.", "alt": "Dark brick passage with arches inside a watchtower", "by": "Gerd Eichmann", "page": "https://commons.wikimedia.org/wiki/File:China-Grosse_Mauer-160-Wachturm_innen-2012-gje.jpg", "licence": "CC BY-SA 4.0", "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0", "change": "resized"}, {"file": "wall4", "title": "Sending a message", "fact": "There were no phones, so guards sent warnings from tower to tower. They used smoke in the day and fire at night.", "alt": "Two watchtowers on a hillside joined by the wall", "by": "xiquinhosilva", "page": "https://commons.wikimedia.org/wiki/File:67016-The-Great-Wall,_Mutianyu.jpg", "licence": "CC BY 2.0", "licenceUrl": "https://creativecommons.org/licenses/by/2.0", "change": "resized"}], "quiz": [{"photo": 0, "ask": "Why was the Great Wall built?", "answers": ["To keep out attackers", "To hold back the sea", "For running races"], "right": 0, "hint": "Think about why a home has strong walls.", "why": "It was built to protect China from attacks."}, {"photo": 4, "ask": "How did guards send a warning in the day?", "answers": ["With phones", "With smoke", "With letters"], "right": 1, "hint": "You can see it rising in the sky from far away.", "why": "They used smoke in the day and fire at night."}, {"photo": 3, "ask": "Who used the watchtowers?", "answers": ["Kings", "Farmers", "Soldiers"], "right": 2, "hint": "They kept watch and guarded the wall.", "why": "Soldiers kept watch, rested and stored food there."}]}, "petra": {"photos": [{"file": "petra0", "title": "The Treasury", "fact": "This is about 2,000 years old. It is called the Treasury, but it was probably a tomb for a king. It was carved straight into the cliff.", "alt": "Tall building front with columns, carved into a sandstone cliff", "by": "Diego Delso, delso.photo", "page": "https://commons.wikimedia.org/wiki/File:The_Treasury,_Petra,_Jordan1.jpg", "licence": "CC BY-SA 3.0", "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0", "change": "resized"}, {"file": "petra1", "title": "The secret way in", "fact": "To reach Petra, you walk through a narrow gap between high cliffs. It is called the Siq, and it is more than one kilometre long.", "alt": "Narrow path between very tall orange cliffs", "by": "Diego Delso, delso.photo", "page": "https://commons.wikimedia.org/wiki/File:Al-Siq,_Petra,_Jordan5.jpg", "licence": "CC BY-SA 3.0", "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0", "change": "resized"}, {"file": "petra2", "title": "The theatre", "fact": "People sat on these stone steps to watch shows. Thousands of people could fit here. The seats were cut out of the rock too.", "alt": "Curved rows of stone seats cut into a rocky hill", "by": "Diego Delso, delso.photo", "page": "https://commons.wikimedia.org/wiki/File:Amphitheatre,_Petra,_Jordan1.jpg", "licence": "CC BY-SA 3.0", "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0", "change": "resized"}, {"file": "petra3", "title": "The Monastery", "fact": "This is one of the biggest buildings in Petra. Visitors climb about 800 steps to see it.", "alt": "Huge carved building front on a rocky hill under a blue sky", "by": "Diego Delso, delso.photo", "page": "https://commons.wikimedia.org/wiki/File:The_Monastery,_Petra,_Jordan8.jpg", "licence": "CC BY-SA 3.0", "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0", "change": "resized"}, {"file": "petra4", "title": "Coloured rock", "fact": "Petra is called the Rose City because of its pink and red rock. The rock is sandstone, which is made from sand pressed together over a very long time.", "alt": "Striped pink, red and white rock with carved openings", "by": "Andrew Shiva / Wikipedia", "page": "https://commons.wikimedia.org/wiki/File:JOR-2017-Wadi_Musa-Petra_02.jpg", "licence": "CC BY-SA 4.0", "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0", "change": "resized"}], "quiz": [{"photo": 0, "ask": "How was the Treasury made?", "answers": ["Built with bricks", "Carved into the cliff", "Made of wood"], "right": 1, "hint": "Look at the rock around it. Is it joined on?", "why": "It was carved straight into the cliff."}, {"photo": 1, "ask": "What is the Siq?", "answers": ["A narrow path between cliffs", "A river", "A kind of food"], "right": 0, "hint": "You walk through it to reach Petra.", "why": "The Siq is the narrow way in."}, {"photo": 4, "ask": "Why is Petra called the Rose City?", "answers": ["It has rose gardens", "It smells of roses", "Its rock is pink and red"], "right": 2, "hint": "Look at the colours in this photo.", "why": "The rock is pink and red, like a rose."}]}, "colosseum": {"photos": [{"file": "colosseum0", "title": "The Colosseum", "fact": "The Colosseum was opened in the year 80, almost 2,000 years ago. The Romans built it for big shows. It is made of stone, brick and concrete.", "alt": "Huge round stone building with rows of arches, taller on one side", "by": "FeaturedPics", "page": "https://commons.wikimedia.org/wiki/File:Colosseo_2020.jpg", "licence": "CC BY-SA 4.0", "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0", "change": "resized"}, {"file": "colosseum1", "title": "From the sky", "fact": "From above you can see its shape. It is not a circle. It is an oval, like an egg.", "alt": "The oval Colosseum seen from the air with roads around it", "by": "Kasa Fue", "page": "https://commons.wikimedia.org/wiki/File:Rom_Colosseum_Sept_2021_3.jpg", "licence": "CC BY-SA 4.0", "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0", "change": "resized"}, {"file": "colosseum2", "title": "The arena", "fact": "The shows happened in the middle. Fighters called gladiators fought here. Part of the floor is gone, so you can see the walls of rooms and tunnels under it.", "alt": "Inside the Colosseum, with visitors on the part of the floor that is left and walls of old rooms behind", "by": "AleWi", "page": "https://commons.wikimedia.org/wiki/File:Colosseum_-_20261021_-_09.jpg", "licence": "CC BY-SA 4.0", "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0", "change": "resized"}, {"file": "colosseum3", "title": "Arches everywhere", "fact": "Arches are strong and use less stone. The building had about 80 entrances, so a huge crowd could get in and out quickly.", "alt": "Long passage with one stone arch behind another", "by": "SeveroAntonelli", "page": "https://commons.wikimedia.org/wiki/File:Colosseum_1000689.jpg", "licence": "CC BY-SA 4.0", "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0", "change": "resized"}, {"file": "colosseum4", "title": "The seats", "fact": "About 50,000 people could watch a show. Important people sat near the front, and poorer people sat high up.", "alt": "Rows of white stone seats", "by": "Jordiferrer", "page": "https://commons.wikimedia.org/wiki/File:2016_Rome_-_Colosseum_10.jpg", "licence": "CC BY-SA 4.0", "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0", "change": "resized"}], "quiz": [{"photo": 0, "ask": "What was the Colosseum used for?", "answers": ["Big shows", "Growing food", "Keeping ships"], "right": 0, "hint": "Thousands of people sat down to watch.", "why": "The Romans built it for big shows."}, {"photo": 1, "ask": "What shape is the Colosseum?", "answers": ["A square", "A triangle", "An oval"], "right": 2, "hint": "It is the shape of an egg.", "why": "It is an oval."}, {"photo": 2, "ask": "What were the fighters called?", "answers": ["Pirates", "Gladiators", "Knights"], "right": 1, "hint": "The word starts with the letter G.", "why": "They were called gladiators."}]}, "christ": {"photos": [{"file": "christ0", "title": "Christ the Redeemer", "fact": "This statue of Jesus stands above the city of Rio de Janeiro in Brazil. It is 30 metres tall, about as high as a 10-floor building. It stands on a base 8 metres high.", "alt": "Tall pale statue with arms stretched wide, and visitors at its feet", "by": "Arne Müseler, arne-mueseler.com", "page": "https://commons.wikimedia.org/wiki/File:Christ_the_Redeemer_-_Cristo_Redentor.jpg", "licence": "CC BY-SA 3.0 DE", "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en", "change": "resized"}, {"file": "christ1", "title": "Building the statue", "fact": "Building took about nine years, from 1922 to 1931. Workers had to carry everything up the mountain.", "alt": "Old brown photo of the half-built statue inside a frame of poles", "by": "Instituto Moreira Salles collection", "page": "https://commons.wikimedia.org/wiki/File:Cristo_Redentor_em_construção_(013RJ009013)_(cropped).jpg", "licence": "Public domain", "licenceUrl": "https://commons.wikimedia.org/wiki/File:Cristo_Redentor_em_construção_(013RJ009013)_(cropped).jpg", "change": "resized"}, {"file": "christ2", "title": "A giant hand", "fact": "The statue is made of strong concrete. It is covered with thousands of small pieces of a stone called soapstone.", "alt": "Close view of the large stone hand and sleeve", "by": "Md mackinnon", "page": "https://commons.wikimedia.org/wiki/File:HAND_OF_CHRIST.JPG", "licence": "CC BY-SA 4.0", "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0", "change": "resized"}, {"file": "christ3", "title": "On top of a mountain", "fact": "The mountain is called Corcovado. It is about 700 metres high, so sometimes the clouds are below the statue.", "alt": "The statue on a mountain top above the clouds", "by": "Donatas Dabravolskas", "page": "https://commons.wikimedia.org/wiki/File:Cristo_Redentor_-_Rio_de_Janeiro_-_20240411064709.jpg", "licence": "CC BY-SA 4.0", "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0", "change": "resized"}, {"file": "christ4", "title": "The view", "fact": "Visitors come up by train or by road. From the top they can see the city, the sea and Sugarloaf Mountain.", "alt": "Visitors looking out over the bay and a steep round mountain", "by": "Jazzmaster1997", "page": "https://commons.wikimedia.org/wiki/File:Tourists_overlooking_Sugarloaf_Mountain_from_Corcovado_-_Rio_de_Janeiro.jpg", "licence": "CC0", "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/", "change": "cropped and resized"}], "quiz": [{"photo": 0, "ask": "Which city is below the statue?", "answers": ["Paris", "Rio de Janeiro", "New Delhi"], "right": 1, "hint": "The city is in Brazil.", "why": "It stands above Rio de Janeiro."}, {"photo": 3, "ask": "Why are the clouds below the statue?", "answers": ["It is on a high mountain", "It is flying", "The clouds are painted"], "right": 0, "hint": "Think about where the statue stands.", "why": "Corcovado mountain is about 700 metres high."}, {"photo": 2, "ask": "What covers the outside of the statue?", "answers": ["Gold", "Wood", "Small pieces of stone"], "right": 2, "hint": "It is called soapstone.", "why": "Thousands of small pieces of soapstone cover it."}]}, "machu": {"photos": [{"file": "machu0", "title": "Machu Picchu", "fact": "The Inca people built this town in the mountains of Peru in the 1400s, almost 600 years ago. It is about 2,400 metres above the sea.", "alt": "Stone town on a green ridge with a steep mountain behind it", "by": "Draceane", "page": "https://commons.wikimedia.org/wiki/File:Machu_Picchu,_2023_(012).jpg", "licence": "CC BY-SA 4.0", "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0", "change": "resized"}, {"file": "machu1", "title": "Farming on steps", "fact": "It is hard to farm on a steep hill, so the Inca made flat steps called terraces. The terraces also stop the soil from sliding down.", "alt": "Many green steps with stone walls on a hillside", "by": "Otávio Nogueira", "page": "https://commons.wikimedia.org/wiki/File:Machu_Picchu-24_(53655726539).jpg", "licence": "CC BY 2.0", "licenceUrl": "https://creativecommons.org/licenses/by/2.0", "change": "resized"}, {"file": "machu2", "title": "The Temple of the Sun", "fact": "The Sun was very important to the Inca. This temple has a curved wall, and one window lines up with the sunrise in June.", "alt": "Curved stone wall of a small temple with terraces behind", "by": "Apollo", "page": "https://commons.wikimedia.org/wiki/File:Machu_Picchu_37_-_Temple_of_the_Sun.jpg", "licence": "CC BY 2.0", "licenceUrl": "https://creativecommons.org/licenses/by/2.0", "change": "resized"}, {"file": "machu3", "title": "Walls that fit", "fact": "The Inca cut stones to fit closely together. In their best walls they used no mortar at all, which is the paste that holds bricks together.", "alt": "Narrow street between old stone walls", "by": "Ordzonhyd Rudyard Tarco Palomino", "page": "https://commons.wikimedia.org/wiki/File:Machupicchu,_enero_2026,_40.jpg", "licence": "CC BY-SA 4.0", "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0", "change": "resized"}, {"file": "machu4", "title": "Life in the town", "fact": "Several hundred people lived here. The houses had roofs made of grass. The roofs are gone now, but you can still see the walls. Can you spot the llama?", "alt": "A llama resting on the grass, with stone steps and houses behind", "by": "Pierre André Leclercq", "page": "https://commons.wikimedia.org/wiki/File:Machu_Picchu,_la_maison_du_Gardien_(2).jpg", "licence": "CC BY-SA 4.0", "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0", "change": "resized"}], "quiz": [{"photo": 0, "ask": "Who built Machu Picchu?", "answers": ["The Romans", "The Inca", "The Mughals"], "right": 1, "hint": "They lived in the mountains of Peru.", "why": "The Inca people built it in the 1400s."}, {"photo": 1, "ask": "What are these green steps for?", "answers": ["Playing", "Parking cars", "Growing food"], "right": 2, "hint": "Farmers used them.", "why": "Terraces made flat land for farming."}, {"photo": 4, "ask": "What were the roofs made of?", "answers": ["Grass", "Glass", "Metal"], "right": 0, "hint": "It is a plant, and it is gone now.", "why": "The roofs were made of grass."}]}, "chichen": {"photos": [{"file": "chichen0", "title": "The great pyramid", "fact": "The Maya people built this pyramid about 1,000 years ago. It is a temple for Kukulcan, a god shown as a snake with feathers.", "alt": "Stepped stone pyramid with a small temple on top", "by": "Daniel Schwen", "page": "https://commons.wikimedia.org/wiki/File:Chichen_Itza_3.jpg", "licence": "CC BY-SA 4.0", "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0", "change": "resized"}, {"file": "chichen1", "title": "A calendar in stone", "fact": "The pyramid has four stairs. Count all the steps and add the top platform, and you get 365. That is the number of days in a year.", "alt": "The pyramid seen from the air with forest all around", "by": "Kos Nina", "page": "https://commons.wikimedia.org/wiki/File:Kukulcán_pyramid.jpg", "licence": "CC0", "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/", "change": "resized"}, {"file": "chichen2", "title": "The ball court", "fact": "Teams played a game here with a heavy rubber ball. It is the biggest ball court of its kind in the old cities of Mexico.", "alt": "Long grass court between two high stone walls", "by": "Anagoria", "page": "https://commons.wikimedia.org/wiki/File:2014-01-03_Chichén_Itzá,_großer_Ballspielplatz_anagoria.JPG", "licence": "CC BY 3.0", "licenceUrl": "https://creativecommons.org/licenses/by/3.0/deed.en", "change": "resized"}, {"file": "chichen3", "title": "Temple of the Warriors", "fact": "Rows of stone columns stand in front of this temple. Many have pictures of warriors carved on them.", "alt": "Wide stone temple with rows of columns in front", "by": "Altairisfar", "page": "https://commons.wikimedia.org/wiki/File:Temple_of_the_Warriors_Chichen_Itza_02.JPG", "licence": "Public domain", "licenceUrl": "https://commons.wikimedia.org/wiki/File:Temple_of_the_Warriors_Chichen_Itza_02.JPG", "change": "resized"}, {"file": "chichen4", "title": "Watching the sky", "fact": "This round building is called El Caracol, which means the snail. The Maya probably used it to watch the Sun, Venus and the stars.", "alt": "Round stone tower on a high platform", "by": "Diego Delso, delso.photo", "page": "https://commons.wikimedia.org/wiki/File:El_Observatorio,_Chichen_Itza,_México,_2025-12-21,_DD_30.jpg", "licence": "CC BY-SA 4.0", "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0", "change": "resized"}], "quiz": [{"photo": 0, "ask": "Who built this pyramid?", "answers": ["The Maya", "The Egyptians", "The Romans"], "right": 0, "hint": "They lived in Mexico and nearby countries.", "why": "The Maya people built it."}, {"photo": 1, "ask": "How many steps are there, with the top platform?", "answers": ["100", "365", "1,000"], "right": 1, "hint": "It is the number of days in a year.", "why": "There are 365, one for each day of the year."}, {"photo": 4, "ask": "What was El Caracol probably used for?", "answers": ["Selling food", "Swimming", "Watching the sky"], "right": 2, "hint": "Think about the Sun and the stars.", "why": "The Maya probably watched the sky from it."}]}}</script>
+<script>
+{
+const $=id=>document.getElementById(id), C=window.Cesium, TOUCH=matchMedia('(pointer:coarse)').matches;
+if(!C){$('intro').textContent='The map could not load. Check your internet connection and refresh the page.';$('go').hidden=true;throw Error('Cesium missing')}
+const rad=Math.PI/180, clamp=(v,a,b)=>Math.min(b,Math.max(a,v)), R=6378137;
+
+/* ---------- Things you will want to edit ---------- */
+// speed and climb in metres per second, sizes in metres
+const RIDES={
+  plane:{name:'Plane',speed:75,turn:38,climb:45,cam:26,camPitch:-14,gap:220,grab:38,coin:26,lift:6},
+  car:  {name:'Car',  speed:30,turn:62,climb:0, cam:16,camPitch:-20,gap:75, grab:9, coin:4, lift:0},
+  bike: {name:'Bike', speed:15,turn:80,climb:0, cam:10,camPitch:-19,gap:38, grab:6, coin:2.6,lift:0}};
+const COIN=5, FOUND=100, MAX=8;
+const UPS=[
+  ['speed','Faster','+25% top speed',40],
+  ['magnet','Coin magnet','Collect coins from further away',30],
+  ['value','Richer coins','+2 for every coin',60]];
+// name, country, lat, lon, large natural sight?, fact
+const PLACES=[
+ ['Taj Mahal','India',27.1751,78.0421,0,'Emperor Shah Jahan built it in memory of his wife, Mumtaz Mahal.'],
+ ['Eiffel Tower','France',48.8584,2.2945,0,'It opened in 1889 and was meant to stand for only 20 years.'],
+ ['Grand Canyon','United States',36.0617,-112.1077,1,'The Colorado River carved it, more than a kilometre deep.'],
+ ['Mount Everest','Nepal and China',27.9881,86.925,1,'The highest point on Earth above sea level, at about 8,849 metres.'],
+ ['Pyramids of Giza','Egypt',29.9792,31.1342,0,'The Great Pyramid was built around 4,500 years ago.'],
+ ['Machu Picchu','Peru',-13.1631,-72.545,0,'An Inca town high in the Andes, built in the 1400s.'],
+ ['Mount Fuji','Japan',35.3606,138.7274,1,'Japan\'s highest mountain is an active volcano that last erupted in 1707.'],
+ ['Colosseum','Italy',41.8902,12.4922,0,'It held tens of thousands of spectators in ancient Rome.'],
+ ['Statue of Liberty','United States',40.6892,-74.0445,0,'A gift from the people of France, dedicated in 1886.'],
+ ['Sydney Opera House','Australia',-33.8568,151.2153,0,'Its roof is covered with more than a million tiles.'],
+ ['Golden Gate Bridge','United States',37.8199,-122.4783,0,'Its colour is called International Orange.'],
+ ['Christ the Redeemer','Brazil',-22.9519,-43.2105,0,'It has looked over Rio de Janeiro since 1931.'],
+ ['Matterhorn','Switzerland and Italy',45.9766,7.6585,1,'Its four steep faces point roughly to the four compass points.'],
+ ['Uluru','Australia',-25.3444,131.0369,1,'A sandstone rock sacred to the Anangu people.'],
+ ['Victoria Falls','Zambia and Zimbabwe',-17.9243,25.8572,0,'A local name, Mosi-oa-Tunya, means the smoke that thunders.'],
+ ['Niagara Falls','Canada and United States',43.0799,-79.0747,0,'Three waterfalls sit together on the border.'],
+ ['Kilimanjaro','Tanzania',-3.0674,37.3556,1,'Africa\'s highest mountain stands almost alone on the plain.'],
+ ['Petra','Jordan',30.3285,35.4444,0,'The Nabataeans cut this city into rose-coloured rock.'],
+ ['Half Dome','United States',37.7459,-119.5332,1,'A granite dome rising above Yosemite Valley.'],
+ ['Gateway of India','India',18.922,72.8347,0,'It faces the Arabian Sea on the Mumbai waterfront.'],
+ ['Santorini','Greece',36.4618,25.3753,0,'The bay is the crater of a huge ancient volcano.'],
+ ['Great Wall of China','China',40.44063,116.56011,0,'This part, at Mutianyu, follows the tops of steep green hills.'],
+ ['Chichen Itza','Mexico',20.68295,-88.56864,0,'Its great pyramid was built by the Maya people.'],
+ ['Milford Sound','New Zealand',-44.6414,167.8974,1,'Glaciers shaped this deep fjord.']
+].map(([name,where,lat,lon,big,fact])=>({name,where,lat,lon,big,fact}));
+
+/* ---------- Saved progress ---------- */
+const fresh={coins:0,found:[],ride:'plane',cruise:false,sound:true,up:{plane:{},car:{},bike:{}}};
+let S=fresh;
+try{const o=JSON.parse(localStorage.getItem('window-seat'));if(o)S={...fresh,...o,up:{...fresh.up,...o.up}}}catch{}
+if(!RIDES[S.ride])S.ride='plane';
+const save=()=>{try{localStorage.setItem('window-seat',JSON.stringify(S))}catch{}};
+const lvl=k=>S.up[S.ride][k]||0;
+
+/* ---------- Real terrain from free elevation tiles ---------- */
+const TOP=13, tiles=new Map();
+function elevTile(z,x,y){
+  const key=z+'/'+x+'/'+y;
+  let p=tiles.get(key);
+  if(p){tiles.delete(key);tiles.set(key,p);return p}
+  p=(async()=>{
+    const r=await fetch(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${key}.png`);
+    if(!r.ok)throw Error('elevation '+r.status);
+    const b=await createImageBitmap(await r.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'});
+    const c=document.createElement('canvas');c.width=c.height=256;
+    const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(b,0,0);
+    const d=g.getImageData(0,0,256,256).data,h=new Float32Array(65536);
+    for(let i=0;i<65536;i++)h[i]=Math.max(0,d[i*4]*256+d[i*4+1]+d[i*4+2]/256-32768); // sea floor is drawn as flat sea
+    return h})();
+  p.catch(()=>tiles.delete(key));
+  tiles.set(key,p);
+  if(tiles.size>250)tiles.delete(tiles.keys().next().value);
+  return p}
+function pick(h,u,v){ // smooth lookup, u and v from 0 to 1
+  const x=clamp(u,0,1)*255,y=clamp(v,0,1)*255,i=Math.min(254,x|0),j=Math.min(254,y|0),a=x-i,b=y-j,k=j*256+i;
+  return (h[k]*(1-a)+h[k+1]*a)*(1-b)+(h[k+256]*(1-a)+h[k+257]*a)*b}
+// The height data still contains bumps of real buildings, so level() (in wonders.js) shapes the ground at each wonder
+const N=33;
+const terrain=new C.CustomHeightmapTerrainProvider({width:N,height:N,tilingScheme:new C.WebMercatorTilingScheme(),
+  credit:'Elevation: Mapzen terrain tiles, AWS Open Data',
+  callback:async(x,y,z)=>{
+    const out=new Float32Array(N*N),s=Math.max(0,z-TOP),n=2**s;
+    let h;try{h=await elevTile(z-s,Math.floor(x/n),Math.floor(y/n))}catch{return out}
+    for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=i/(N-1),b=j/(N-1);out[j*N+i]=pick(h,(x%n+a)/n,(y%n+b)/n);
+      if(z>9)out[j*N+i]=level(Math.atan(Math.sinh(Math.PI*(1-2*(y+b)/2**z)))/rad,(x+a)/2**z*360-180,out[j*N+i])}
+    return out}});
+async function elevation(lat,lon){
+  const n=2**TOP,u=(lon+180)/360*n,s=Math.sin(lat*rad),v=(.5-Math.log((1+s)/(1-s))/(4*Math.PI))*n;
+  try{return level(lat,lon,pick(await elevTile(TOP,Math.floor(u),Math.floor(v)),u%1,v%1))}catch{return 0}}
+
+/* ---------- World ---------- */
+const sat=new C.UrlTemplateImageryProvider({url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+  maximumLevel:18,tileDiscardPolicy:new C.DiscardMissingTileImagePolicy({missingImageUrl:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/19/281485/156492',pixelsToCheck:[[0,0],[200,20],[20,200],[80,110],[160,130]].map(p=>new C.Cartesian2(...p)),disableCheckIfAllPixelsAreTransparent:true}),credit:new C.Credit('Imagery: Esri, Maxar, Earthstar Geographics and the GIS User Community',true)});
+let satWarned=false;
+sat.errorEvent.addEventListener(()=>{if(!satWarned){satWarned=true;toast('Some map pictures did not load','Check your internet connection.')}});
+const picture=new C.ImageryLayer(sat);
+const widget=new C.CesiumWidget('world',{terrainProvider:terrain,baseLayer:picture,scene3DOnly:true});
+const scene=widget.scene,camera=scene.camera,globe=scene.globe;
+scene.screenSpaceCameraController.enableInputs=false;
+if(scene.sun)scene.sun.show=false; if(scene.moon)scene.moon.show=false;
+globe.baseColor=C.Color.fromCssColorString('#7fa8a0');
+scene.light=new C.DirectionalLight({direction:new C.Cartesian3(1,0,0),intensity:2.6});
+const WARM=C.Color.fromCssColorString('#ffe9c9');
+const coinsLayer=scene.primitives.add(new C.BillboardCollection({scene}));
+
+/* ---------- Vehicle shapes, built in code ---------- */
+function shape(){
+  const parts={};
+  const put=(col,p,n,idx)=>{const o=parts[col]??={p:[],n:[],i:[]},b=o.p.length/3;for(const v of p)o.p.push(v);for(const v of n)o.n.push(v);for(const v of idx)o.i.push(v+b)};
+  const quad=(col,a,b,c,d)=>{const u=b.map((v,i)=>v-a[i]),w=d.map((v,i)=>v-a[i]);
+    let n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];const l=Math.hypot(...n)||1;n=n.map(v=>v/l);
+    put(col,[...a,...b,...c,...d],[...n,...n,...n,...n],[0,1,2,0,2,3])};
+  const api={
+    // box with optional narrower top: tx,tz shrink the top; sz slides it
+    box(col,x,y,z,w,h,l,tx=1,tz=1,sz=0){
+      const c=(sx,sy,s)=>[x+sx*w/2*(sy>0?tx:1),y+sy*h/2,z+s*l/2*(sy>0?tz:1)+(sy>0?sz:0)];
+      quad(col,c(-1,-1,1),c(1,-1,1),c(1,1,1),c(-1,1,1));quad(col,c(1,-1,-1),c(-1,-1,-1),c(-1,1,-1),c(1,1,-1));
+      quad(col,c(1,-1,1),c(1,-1,-1),c(1,1,-1),c(1,1,1));quad(col,c(-1,-1,-1),c(-1,-1,1),c(-1,1,1),c(-1,1,-1));
+      quad(col,c(-1,1,1),c(1,1,1),c(1,1,-1),c(-1,1,-1));quad(col,c(-1,-1,-1),c(1,-1,-1),c(1,-1,1),c(-1,-1,1));return api},
+    // smooth body along z from rings [z,y,rx,ry]
+    body(col,rings,x=0){const m=20,p=[],n=[],q=[];
+      rings.forEach(([z,y,a,b],r)=>{for(let i=0;i<=m;i++){const t=i/m*2*Math.PI;p.push(x+Math.cos(t)*a,y+Math.sin(t)*b,z);const u=rings[Math.max(0,r-1)],v=rings[Math.min(rings.length-1,r+1)],e=-((v[2]+v[3])-(u[2]+u[3]))/2/((v[0]-u[0])||1),l=Math.hypot(1,e);n.push(Math.cos(t)/l,Math.sin(t)/l,e/l);
+        if(r&&i){const k=r*(m+1)+i;q.push(k-1-m-1,k,k-m-1,k-1-m-1,k-1,k)}}});put(col,p,n,q);return api},
+    wheel(col,x,y,z,r,w){const m=22,p=[],n=[],q=[];
+      for(let i=0;i<=m;i++){const t=i/m*2*Math.PI,a=Math.cos(t),b=Math.sin(t);
+        for(const s of[-1,1]){p.push(x+s*w/2,y+a*r,z+b*r);n.push(0,a,b)}
+        if(i){const k=i*2;q.push(k-2,k,k-1,k-1,k,k+1)}}
+      put(col,p,n,q);
+      for(const s of[-1,1]){const p2=[x+s*w/2,y,z],n2=[s,0,0],q2=[];for(let i=0;i<=m;i++){const t=i/m*2*Math.PI;p2.push(x+s*w/2,y+Math.cos(t)*r,z+Math.sin(t)*r);n2.push(s,0,0);if(i)q2.push(0,i,i+1)}put(col,p2,n2,q2)}
+      return api},
+    // straight bar between two points
+    bar(col,a,b,t=.05){const d=b.map((v,i)=>v-a[i]),l=Math.hypot(...d),f=d.map(v=>v/l),e=Math.abs(f[0])>.8?[0,1,0]:[1,0,0];
+      const cr=(u,v)=>[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];let u=cr(f,e);const lu=Math.hypot(...u);u=u.map(v=>v/lu);const w=cr(f,u);
+      const c=(o,i,j)=>o.map((v,k)=>v+(u[k]*i+w[k]*j)*t/2);
+      [[-1,-1,1,-1],[1,-1,1,1],[1,1,-1,1],[-1,1,-1,-1]].forEach(([i,j,k,m])=>quad(col,c(a,i,j),c(a,k,m),c(b,k,m),c(b,i,j)));return api},
+    quad:(...a)=>{quad(...a);return api},
+    // smooth surface through rows of points
+    surf(col,rows){const m=rows[0].length,p=rows.flat(2),n=new Array(p.length).fill(0),q=[];
+      for(let r=1;r<rows.length;r++)for(let i=1;i<m;i++){const a=(r-1)*m+i-1,b=r*m+i-1,c=r*m+i,d=(r-1)*m+i;q.push(a,b,c,a,c,d);
+        const A=p.slice(a*3,a*3+3),B=p.slice(b*3,b*3+3),D=p.slice(d*3,d*3+3),Q=p.slice(c*3,c*3+3),u=Q.map((v,k)=>v-A[k]),w=D.map((v,k)=>v-B[k]),x=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];
+        for(const v of[a,b,c,d])for(let k=0;k<3;k++)n[v*3+k]+=x[k]}
+      for(let r=0;r<rows.length;r++)for(let k=0;k<3;k++){const a=r*m*3+k,b=(r*m+m-1)*3+k;n[a]=n[b]=n[a]+n[b]}
+      for(let i=0;i<n.length;i+=3){const l=Math.hypot(n[i],n[i+1],n[i+2])||1;n[i]/=l;n[i+1]/=l;n[i+2]/=l}
+      put(col,p,n,q);return api},
+    // turned shape around the vertical axis from [radius, height] rings: domes, towers
+    turn(col,x,z,rings,m=36){const p=[],n=[],q=[];
+      rings.forEach(([a,y],r)=>{const u=rings[Math.max(0,r-1)],v=rings[Math.min(rings.length-1,r+1)],dy=v[1]-u[1],da=v[0]-u[0],l=Math.hypot(dy,da)||1;
+        for(let i=0;i<=m;i++){const t=i/m*2*Math.PI,c=Math.cos(t),s=Math.sin(t);p.push(x+c*a,y,z+s*a);n.push(c*dy/l,-da/l,s*dy/l);
+          if(r&&i){const k=r*(m+1)+i;q.push(k-m-2,k-1,k,k-m-2,k,k-m-1)}}});put(col,p,n,q);return api},
+    // upright walls and flat lid over a floor plan [[x,z],...]
+    prism(col,plan,y0,y1){plan.forEach((a,i)=>{const b=plan[(i+1)%plan.length];quad(col,[a[0],y0,a[1]],[a[0],y1,a[1]],[b[0],y1,b[1]],[b[0],y0,b[1]])});
+      const n=plan.length;put(col,plan.flatMap(([x,z])=>[x,y1,z]),plan.flatMap(()=>[0,1,0]),plan.slice(2).flatMap((_,i)=>[0,i+2,i+1]).slice(0,(n-2)*3));return api},
+    // flat panel on a wall. c = wall centre [x,z], a = direction it faces in degrees (0 = +z), off = distance in front of the wall
+    panel(col,c,a,off,w,y0,y1,at=0){const s=Math.sin(a*rad),k=Math.cos(a*rad),P=(u,y)=>[c[0]+s*off+k*(at+u),y,c[1]+k*off-s*(at+u)];
+      quad(col,P(-w/2,y0),P(w/2,y0),P(w/2,y1),P(-w/2,y1));return api},
+    // pointed arch panel, same placing
+    arch(col,c,a,off,w,y0,y1,at=0){const s=Math.sin(a*rad),k=Math.cos(a*rad),P=(u,y)=>[c[0]+s*off+k*(at+u),y,c[1]+k*off-s*(at+u)],sp=y1-w*.74,pts=[[-w/2,y0],[w/2,y0]];
+      for(let i=0;i<=8;i++){const t=i/8;pts.push([w/2*(1-t**2.1),sp+(y1-sp)*(t*.55+.45*Math.sin(t*Math.PI/2))])}
+      for(let i=7;i>=0;i--){const t=i/8;pts.push([-w/2*(1-t**2.1),sp+(y1-sp)*(t*.55+.45*Math.sin(t*Math.PI/2))])}
+      const m=[0,(y0+sp)/2],v=[m,...pts];
+      put(col,v.flatMap(([u,y])=>P(u,y)),v.flatMap(()=>[s,0,k]),pts.flatMap((_,i)=>[0,i+1,(i+1)%pts.length+1]));return api},
+    gltf(){
+      const bufs=[],views=[],acc=[],prims=[],mats=[];let off=0;
+      const add=(arr,target,a)=>{const b=new Uint8Array(arr.buffer);bufs.push(b);views.push({buffer:0,byteOffset:off,byteLength:b.length,target});off+=b.length;acc.push({bufferView:views.length-1,...a});return acc.length-1};
+      for(const[col,o]of Object.entries(parts)){
+        const mn=[0,1,2].map(k=>o.p.reduce((m,v,i)=>i%3===k?Math.min(m,v):m,1e9)),mx=[0,1,2].map(k=>o.p.reduce((m,v,i)=>i%3===k?Math.max(m,v):m,-1e9));
+        const f32=mn.map(Math.fround),f32x=mx.map(Math.fround),cc=C.Color.fromCssColorString(col),lin=v=>v**2.2;
+        const P=add(new Float32Array(o.p),34962,{componentType:5126,count:o.p.length/3,type:'VEC3',min:f32,max:f32x});
+        const Nn=add(new Float32Array(o.n),34962,{componentType:5126,count:o.n.length/3,type:'VEC3'});
+        const I=add(new Uint32Array(o.i),34963,{componentType:5125,count:o.i.length,type:'SCALAR'});
+        mats.push({doubleSided:true,pbrMetallicRoughness:{baseColorFactor:[lin(cc.red),lin(cc.green),lin(cc.blue),1],metallicFactor:0,roughnessFactor:.55}});
+        prims.push({attributes:{POSITION:P,NORMAL:Nn},indices:I,material:mats.length-1})}
+      const all=new Uint8Array(off);let q=0;for(const b of bufs){all.set(b,q);q+=b.length}
+      let s='';for(let i=0;i<all.length;i+=8192)s+=String.fromCharCode(...all.subarray(i,i+8192));
+      return{asset:{version:'2.0'},scene:0,scenes:[{nodes:[0]}],nodes:[{mesh:0}],meshes:[{primitives:prims}],materials:mats,accessors:acc,bufferViews:views,
+        buffers:[{byteLength:off,uri:'data:application/octet-stream;base64,'+btoa(s)}]}}};
+  return api}
+const W='#fff6e5',RED='#e4513a',DK='#23343a',GL='#7fc4d8',GR='#b9c4c4',Y='#ffc531';
+const SHAPES={
+  plane:()=>shape()
+    .body(W,[[4.3,1.3,.05,.05],[4.2,1.3,.45,.45],[3.4,1.3,.68,.68],[2,1.45,.78,.85],[-.6,1.45,.76,.85],[-3.6,1.7,.28,.36],[-5,1.85,.08,.14]])
+    .body(RED,[[4.32,1.3,.02,.02],[4.24,1.3,.47,.47],[3.3,1.3,.71,.71],[3.25,1.3,.68,.68]])
+    .box(GL,0,2.2,1,1.3,.75,2.3,.75,.6,-.2)
+    .box(RED,0,2.65,.7,11,.16,1.5).box(W,4.2,2.66,.7,.8,.19,1.54).box(W,-4.2,2.66,.7,.8,.19,1.54)
+    .bar(GR,[.7,1,.8],[3,2.6,.7],.1).bar(GR,[-.7,1,.8],[-3,2.6,.7],.1)
+    .box(RED,0,1.95,-4.5,3.8,.12,.95).box(RED,0,2.75,-4.55,.13,1.7,1.2,1,.55,-.25)
+    .box(DK,0,1.3,4.45,2.3,.17,.06).box(DK,0,1.3,4.45,.17,2.3,.06)
+    .bar(GR,[.5,.8,1],[1.1,.3,1],.1).bar(GR,[-.5,.8,1],[-1.1,.3,1],.1).bar(GR,[0,.8,3.3],[0,.3,3.4],.1)
+    .wheel(DK,1.15,.3,1,.32,.2).wheel(DK,-1.15,.3,1,.32,.2).wheel(DK,0,.28,3.4,.28,.18),
+  car:()=>shape()
+    .box(RED,0,.68,0,1.8,.55,4.2,.95,.97).box(GL,0,1.24,-.25,1.65,.62,2.3,.82,.62,-.05).box(RED,0,1.58,-.3,1.38,.08,1.45)
+    .box(W,0,.98,1.5,.5,.03,1.1).box(DK,0,.45,0,1.84,.16,4.3)
+    .box(Y,.6,.75,2.08,.36,.2,.08).box(Y,-.6,.75,2.08,.36,.2,.08).box('#8d1f12',.6,.78,-2.08,.4,.16,.06).box('#8d1f12',-.6,.78,-2.08,.4,.16,.06)
+    .bar(GR,[-.55,1.68,-.8],[.55,1.68,-.8],.06).bar(GR,[-.55,1.68,.1],[.55,1.68,.1],.06).box('#a9713d',0,1.82,-.35,.95,.26,.8)
+    .wheel(DK,.86,.36,1.3,.36,.24).wheel(DK,-.86,.36,1.3,.36,.24).wheel(DK,.86,.36,-1.3,.36,.24).wheel(DK,-.86,.36,-1.3,.36,.24)
+    .wheel(GR,.86,.36,1.3,.18,.27).wheel(GR,-.86,.36,1.3,.18,.27).wheel(GR,.86,.36,-1.3,.18,.27).wheel(GR,-.86,.36,-1.3,.18,.27),
+  bike:()=>shape()
+    .wheel(DK,0,.34,.68,.34,.13).wheel(DK,0,.34,-.65,.34,.15).wheel(GR,0,.34,.68,.2,.15).wheel(GR,0,.34,-.65,.2,.17)
+    .body(RED,[[.42,.86,.03,.03],[.34,.85,.15,.13],[.05,.83,.17,.15],[-.12,.78,.1,.08]]).box(DK,0,.8,-.4,.26,.1,.72,.9,.95)
+    .box(GR,0,.45,0,.28,.32,.45).bar(GR,[.08,.34,.68],[.08,.98,.42],.05).bar(GR,[-.08,.34,.68],[-.08,.98,.42],.05)
+    .bar(DK,[-.36,1.02,.36],[.36,1.02,.36],.05).box(Y,0,.88,.56,.18,.16,.08).box(RED,0,.72,-.82,.2,.08,.3).bar(GR,[.15,.36,.1],[.15,.4,-.8],.08)
+    // rider
+    .box('#2f7f8c',0,1.17,-.24,.42,.56,.26,1.05,.9,.08).body(Y,[[.12,1.6,.02,.02],[.08,1.6,.1,.1],[-.04,1.61,.15,.16],[-.17,1.6,.1,.11],[-.21,1.6,.01,.01]])
+    .bar('#2f7f8c',[.22,1.36,-.16],[.33,1.05,.32],.11).bar('#2f7f8c',[-.22,1.36,-.16],[-.33,1.05,.32],.11)
+    .bar(DK,[.14,.9,-.28],[.21,.76,.12],.14).bar(DK,[-.14,.9,-.28],[-.21,.76,.12],.14).bar(DK,[.21,.76,.12],[.2,.38,-.05],.12).bar(DK,[-.21,.76,.12],[-.2,.38,-.05],.12)};
+
+// The Taj Mahal at real size in metres. +z faces south (the garden), +x faces east. Heights start at garden level.
+function taj(){
+  const M='#f7f2e8',M2='#e9e1d3',SH='#cfc3b0',DP='#80715f',IN='#4d5f58',GOLD='#d2a03a',RS='#b4614a',RS2='#8f4636',RD='#5b2f28';
+  const g=shape(),B=7; // B = top of the marble plinth
+  const onion=(col,x,z,y,r,h)=>g.turn(col,x,z,[[r*.93,0],[r*1.02,.1],[r*1.07,.22],[r*1.05,.36],[r*.95,.5],[r*.76,.65],[r*.5,.79],[r*.25,.9],[r*.09,.97],[0,1]].map(([a,t])=>[a,y+t*h]));
+  const spire=(x,z,y,h)=>g.turn(GOLD,x,z,[[h*.07,0],[h*.03,.2],[h*.1,.3],[h*.03,.42],[h*.07,.52],[h*.02,.62],[0,1]].map(([a,t])=>[a,y+t*h]),12);
+  // small domed pavilion on eight columns
+  const kiosk=(col,dome,x,z,y,r,h)=>{for(let i=0;i<8;i++){const t=(i+.5)*Math.PI/4,px=x+Math.cos(t)*r*.86,pz=z+Math.sin(t)*r*.86;g.box(col,px,y+h*.3,pz,r*.17,h*.6,r*.17)}
+    g.turn(DP,x,z,[[r*.5,y],[r*.5,y+h*.6]],8).turn(col,x,z,[[r*.8,y+h*.52],[r*1.25,y+h*.6],[r*1.2,y+h*.66],[r*.9,y+h*.68]],8);onion(dome,x,z,y+h*.66,r*.86,r*1.5);spire(x,z,y+h*.66+r*1.45,r*.9)};
+  const ledge=(col,plan,y0,y1,k)=>g.prism(col,plan.map(([x,z])=>[x*k,z*k]),y0,y1);
+  // red sandstone river terrace and marble plinth
+  g.prism(RS,[[-154,-58],[154,-58],[154,58],[-154,58]],-14,1.2);
+  g.prism(M2,[[-48,-48],[48,-48],[48,48],[-48,48]],1.2,B-.5);g.prism(M,[[-48.6,-48.6],[48.6,-48.6],[48.6,48.6],[-48.6,48.6]],B-.5,B);
+  for(const a of[0,90,180,270])for(let i=-8;i<=8;i++)if(i||a)g.arch(SH,[Math.sin(a*rad)*48,Math.cos(a*rad)*48],a,.08,4,1.6,B-1.1,i*5.4);
+  g.box(M2,0,3.4,50.5,9,4.4,5);
+  // main building: a 57 m square with cut corners
+  const h=28.5,c=20,W=31,plan=[[c,h],[h,c],[h,-c],[c,-h],[-c,-h],[-h,-c],[-h,c],[-c,h]].reverse();
+  g.prism(M,plan,B,W);ledge(M2,plan,W-.1,W+1.1,1.012);
+  for(const a of[0,90,180,270]){const s=Math.sin(a*rad),k=Math.cos(a*rad),f=[s*h,k*h];
+    // tall central gateway with its raised frame
+    g.prism(M,[[-11.2,1.2],[11.2,1.2],[11.2,-6],[-11.2,-6]].map(([u,d])=>[f[0]+s*d+k*u,f[1]+k*d-s*u]).reverse(),B,W+5.6);
+    g.panel(IN,f,a,1.26,19.8,B+.6,W+4.7).panel(M,f,a,1.32,19,B+.6,W+4.3).panel(IN,f,a,1.38,15.6,B+.6,W+.8).panel(M,f,a,1.44,15,B+.6,W+.5);
+    g.arch(SH,f,a,1.5,13.6,B+.4,W-1.2).arch(DP,f,a,1.56,11.2,B+.4,W-4).arch(M2,f,a,1.62,7,B+.4,B+12.5).arch('#3c3937',f,a,1.68,4.4,B+.4,B+9).arch('#3c3937',f,a,1.62,4,B+14,B+19.4);
+    for(const u of[-11.2,11.2])g.turn(M2,f[0]+s*1.2+k*u,f[1]+k*1.2-s*u,[[.55,B],[.55,W+7.6],[.9,W+7.8],[.6,W+8.6],[0,W+10.4]],10);
+    // two storeys of arches either side
+    for(const u of[-15.6,15.6])for(const y of[B+.4,B+12.2]){g.panel(IN,f,a,.06,7.9,y,y+11.2,u).panel(M,f,a,.12,7.5,y+.2,y+11,u).arch(SH,f,a,.18,6.2,y+.2,y+10.2,u).arch(DP,f,a,.24,4.4,y+.2,y+7.6,u)}}
+  for(const a of[45,135,225,315]){const d=(h+c)/2,f=[Math.sign(Math.sin(a*rad))*d,Math.sign(Math.cos(a*rad))*d];
+    for(const y of[B+.4,B+12.2])g.panel(IN,f,a,.06,9.6,y,y+11.2).panel(M,f,a,.12,9.2,y+.2,y+11).arch(SH,f,a,.18,7.2,y+.2,y+10.2).arch(DP,f,a,.24,5,y+.2,y+7.6)}
+  for(const[x,z]of plan)g.turn(M2,x,z,[[.5,B],[.5,W+3],[.8,W+3.2],[.5,W+4],[0,W+5.4]],10);
+  // great dome, its drum and four corner kiosks
+  g.turn(M,0,0,[[14.4,W],[14.4,W+9.6],[15,W+9.8],[15,W+10.6],[14.2,W+10.8]],48).turn(IN,0,0,[[14.46,W+8.2],[14.46,W+8.9]],48);
+  onion(M,0,0,W+10.6,14.2,24.5);g.turn(M2,0,0,[[4.6,W+31.4],[4.2,W+32.8],[2,W+34],[.4,W+35.4]],24);spire(0,0,W+34.6,9);
+  for(const x of[-16.5,16.5])for(const z of[-16.5,16.5]){g.turn(M,x,z,[[5.4,W],[5.4,W+1.6]],8);kiosk(M,M,x,z,W+1.6,4.6,10)}
+  // four minarets at the plinth corners
+  for(const x of[-45,45])for(const z of[-45,45]){
+    g.turn(M,x,z,[[3.4,B],[3.3,B+1],[2.9,B+1.2],[2.65,B+11]],20);
+    for(const y of[B+11,B+21.4,B+31])g.turn(M2,x,z,[[2.4,y-1],[3.9,y],[3.9,y+1],[2.4,y+1]],20).turn(IN,x,z,[[3.94,y+.35],[3.94,y+.6]],20);
+    g.turn(M,x,z,[[2.6,B+12],[2.4,B+20.4]],20).turn(M,x,z,[[2.35,B+22.4],[2.15,B+30]],20);kiosk(M,M,x,z,B+32,2.5,5.6)}
+  // red sandstone mosque (west) and its twin (east), facing the tomb
+  for(const e of[-1,1]){const x0=e*135,a=e<0?90:270,f=[x0-e*13,0],s=Math.sin(a*rad);
+    g.box(RS,x0,11,0,26,20,57).box(RS2,x0,21.4,0,27,.9,58).box(RS,x0-e*12,13.5,0,5,25,17);
+    const ff=[f[0]-e*1.55,0];g.panel(M,ff,a,.05,13.6,1.6,24.4).panel(RS,ff,a,.1,12.4,1.6,23.8).arch(M,ff,a,.16,10.4,1.4,21.4).arch(RD,ff,a,.22,9.2,1.4,20.4);
+    for(const u of[-19,19])g.arch(M,f,a,.06,10,1.4,15.4,u).arch(RD,f,a,.12,8.8,1.4,14.4,u);
+    for(const[z,q]of[[0,8],[-18.5,6.6],[18.5,6.6]]){g.turn(M,x0+e*2,z,[[q,21.4],[q,24.4]],30);onion(M,x0+e*2,z,24.2,q,q*1.5);spire(x0+e*2,z,24+q*1.45,3)}
+    for(const x of[x0-12,x0+12])for(const z of[-27.5,27.5])kiosk(RS,M,x,z,21.8,2.6,6)}
+  for(const x of[-152,152])for(const z of[-55,55])kiosk(RS,M,x,z,1.2,4.5,11);
+  // great gate at the far end of the garden
+  g.box(RS,0,12,372,40,24,32).box(RS2,0,24.4,372,41,.9,33);
+  for(const a of[0,180]){const k=a?-1:1,f=[0,372+k*16];g.box(RS,0,14,372+k*14,22,28,6);const ff=[0,372+k*17];
+    g.panel(M,ff,a,.05,19,.4,26.6).panel(RS,ff,a,.1,17.4,.4,25.8).arch(M,ff,a,.16,13,.2,21.4).arch(RD,ff,a,.22,11.6,.2,20.2).arch('#2f1a17',ff,a,.28,5.6,.2,10);
+    for(let i=-5;i<=5;i++)kiosk(RS,M,i*1.9,372+k*14,28,.85,2.6);
+    for(const u of[-15.4,15.4])for(const y of[.4,12])g.arch(M,f,a,.06,6.2,y,y+10.6,u).arch(RD,f,a,.12,5.2,y,y+9.8,u)}
+  for(const x of[-18.5,18.5])for(const z of[357.5,386.5]){g.turn(RS,x,z,[[2.8,0],[2.8,26]],8);kiosk(RS,M,x,z,26,3,7)}
+  return g.gltf()}
+/* ---------- The other six wonders. Local axes in metres: +z is the way `face` points, +x is 90 degrees to its left on a compass, y is up ---------- */
+const rnd=seed=>()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+const turnPt=(a,u,d)=>{const s=Math.sin(a*rad),k=Math.cos(a*rad);return[s*d+k*u,k*d-s*u]}; // u along a wall, d out from the centre
+// wall between two ground points with its own height at each end. p,q = [x, top, z]
+function seg(g,col,p,q,w,drop,lid=col){
+  const dx=q[0]-p[0],dz=q[2]-p[2],l=Math.hypot(dx,dz)||1,nx=-dz/l*w/2,nz=dx/l*w/2;
+  const a=[p[0]+nx,p[1],p[2]+nz],b=[q[0]+nx,q[1],q[2]+nz],c=[q[0]-nx,q[1],q[2]-nz],d=[p[0]-nx,p[1],p[2]-nz],lo=v=>[v[0],v[1]-drop,v[2]];
+  g.quad(col,lo(a),lo(b),b,a);g.quad(col,lo(c),lo(d),d,c);g.quad(col,lo(b),lo(c),c,b);g.quad(col,lo(d),lo(a),a,d);g.quad(lid,a,b,c,d);return g}
+
+function colosseum(){
+  const g=shape(),A='#dcc7a1',A2='#cbb48b',SH='#8d7552',DK='#4b3b2a',IN='#b79d74',n=80;
+  const P=(a,b,t)=>[a*Math.cos(t),b*Math.sin(t)],T=i=>i/n*2*Math.PI;
+  const wall=(col,a,b,y0,y1,i)=>{const p=P(a,b,T(i)),q=P(a,b,T(i+1));g.quad(col,[q[0],y0,q[1]],[p[0],y0,p[1]],[p[0],y1,p[1]],[q[0],y1,q[1]])};
+  const lid=(col,a0,b0,a1,b1,y0,y1,i)=>{const p=P(a0,b0,T(i)),q=P(a0,b0,T(i+1)),r=P(a1,b1,T(i+1)),s=P(a1,b1,T(i));g.quad(col,[p[0],y0,p[1]],[q[0],y0,q[1]],[r[0],y1,r[1]],[s[0],y1,s[1]])};
+  const bay=(a,b,i,floors)=>{ // arches and half columns on one of the 80 bays
+    const p=P(a,b,T(i)),q=P(a,b,T(i+1)),m=[(p[0]+q[0])/2,(p[1]+q[1])/2],f=Math.atan2(-(q[1]-p[1]),q[0]-p[0])/rad+180,w=Math.hypot(q[0]-p[0],q[1]-p[1]);
+    let ang=f;if(Math.sin(ang*rad)*m[0]+Math.cos(ang*rad)*m[1]<0)ang+=180;
+    for(const[y,h]of floors){g.arch(SH,m,ang,.06,w*.66,y+.5,y+h*.78).arch(DK,m,ang,.12,w*.55,y+.5,y+h*.72);g.panel(A2,m,ang,.45,w,y+h-1.2,y+h-.3)}
+    g.turn(A2,p[0],p[1],[[.55,0],[.5,floors.at(-1)[0]+floors.at(-1)[1]]],8)};
+  for(let i=0;i<n;i++){
+    const tall=i>=39&&i<=81||i===0;                      // the outer ring survives on the north side only
+    if(tall){
+      const broken=i===0?-14:i<41?(i-41)*9:0,H=48.5+broken;
+      wall(A,94,78,0,H,i);wall(IN,89.5,73.5,0,H,i);lid(A2,94,78,89.5,73.5,H,H,i);bay(94,78,i,[[0,10.5],[10.5,11.8],[22.3,11.6]].filter(f=>f[0]+f[1]<H));
+      if(H>40){const p=P(94,78,T(i)),q=P(94,78,T(i+1)),m=[(p[0]+q[0])/2,(p[1]+q[1])/2],an=Math.atan2(m[0]/94/94,m[1]/78/78)/rad;g.panel(A2,m,an,.5,7,33.9,35).panel(A2,m,an,.6,7.2,47.2,48.5);if(i%2)g.panel(DK,m,an,.1,2.2,39,42)}}
+    else{wall(A,86,70,0,23,i);wall(IN,82,66,14,23,i);lid(A2,86,70,82,66,23,23,i);bay(86,70,i,[[0,11],[11,11.5]])}
+    // seating bowl in broken rings, with passages between
+    const rag=(i*7%5)*.5;
+    lid(i%2?IN:A2,tall?89.5:82,tall?73.5:66,74,58,tall?31-rag:20-rag,20-rag,i);wall(SH,74,58,12,20-rag,i);
+    lid(i%4?A2:DK,74,58,58,43,14-rag,8,i);wall(SH,58,43,4,8,i);lid(i%5?A:IN,58,43,46,31,5,3.4,i);wall(IN,43,28,-4,3.4,i);lid(A,46,31,43,28,3.4,3.4,i)}
+  // arena: part floor, part open cellar walls
+  for(let k=-11;k<=11;k++){const z=k*2.3,x=43*Math.sqrt(Math.max(0,1-(z/28)**2))-1.5;if(x>3)seg(g,k%2?SH:IN,[-x,1.2,z],[x*.45,1.2,z],1,6)}
+  const fl=[];for(let i=-6;i<=6;i++){const t=i/6*1.08;fl.push([42.5*Math.cos(t),27.5*Math.sin(t)])}g.prism('#d8c49a',fl,-3,2.4);
+  g.prism('#6d5a42',Array.from({length:40},(_,i)=>P(43,28,i/40*2*Math.PI)),-5,-3.8);
+  return g.gltf()}
+
+function christ(){
+  const g=shape(),S='#e9e6dc',S2='#d6d2c5',ST='#a9a398',DK='#8b8578';
+  const ring=(y,x,z,rx,rz,f=0,m=48)=>Array.from({length:m+1},(_,i)=>{const t=i/m*2*Math.PI,k=1+f*Math.sin(t*11)+f*.6*Math.sin(t*5+1);return[x+Math.cos(t)*rx*k,y,z+Math.sin(t)*rz*k]});
+  // viewing terrace and pedestal
+  g.prism(ST,Array.from({length:28},(_,i)=>[Math.cos(i/14*Math.PI)*15,Math.sin(i/14*Math.PI)*15]),-8,.4);
+  g.box(ST,0,-2.6,22,8,6,18);for(let i=0;i<28;i++){const t=i/14*Math.PI,u=(i+1)/14*Math.PI;if(Math.sin((t+u)/2)<.93)seg(g,S2,[Math.cos(t)*14.8,1.5,Math.sin(t)*14.8],[Math.cos(u)*14.8,1.5,Math.sin(u)*14.8],.3,1.2)}
+  g.box(DK,0,1,0,8.6,1.4,8.6).box('#4b4a48',0,4.6,0,6.4,6.2,6.4,.94,.94).box(DK,0,7.9,0,6.9,.6,6.9);
+  // robe with folds, shoulders, neck
+  g.surf(S,[ring(8.1,0,0,3.25,2.7,.05),ring(9,0,.05,3.05,2.5,.05),ring(14,0,.1,2.75,2.2,.045),ring(20,0,.1,2.6,2.05,.035),ring(25,0,.05,2.75,1.95,.025),ring(29,0,0,3.1,1.85,.015),ring(31.2,0,0,3.3,1.7,.008),ring(32.4,0,-.05,2.7,1.45),ring(33,0,-.05,1.35,1.1),ring(33.6,0,.05,.85,.85)]);
+  g.surf(S2,[ring(30.6,-1.2,1.05,.9,.75),ring(26,-.4,1.25,.95,.85),ring(20,.6,1.35,1.05,.95),ring(14,1.3,1.4,1,.95),ring(9.4,1.6,1.3,.85,.8)]);
+  // head, beard and hair
+  g.surf(S,[ring(33.3,0,.35,.35,.4),ring(33.7,0,.45,.75,.8),ring(34.5,0,.4,.98,1.12),ring(35.5,0,.32,1.05,1.2),ring(36.4,0,.2,.95,1.1),ring(37,0,.1,.6,.75),ring(37.25,0,.05,.02,.02)]);
+  g.surf(S2,[ring(32.6,0,-.55,1.35,.8),ring(34.5,0,-.45,1.28,1),ring(36,0,-.3,1.2,1.15),ring(37.1,0,-.15,.75,.85),ring(37.45,0,-.1,.02,.02)]);
+  g.box(S2,0,35.1,1.55,.24,.75,.3).box(DK,-.4,35.55,1.42,.4,.12,.12).box(DK,.4,35.55,1.42,.4,.12,.12).box(DK,0,34.45,1.46,.5,.09,.1);
+  // arms with hanging sleeves, then hands
+  for(const e of[-1,1]){const r=(x,y,z,ry,rz,f=0)=>Array.from({length:33},(_,i)=>{const t=i/32*2*Math.PI,k=1+f*Math.sin(t*7+x);return[e*x,y+Math.cos(t)*ry*k-(Math.cos(t)<0?-Math.cos(t)*ry*.35:0),z+Math.sin(t)*rz*k*e]});
+    g.surf(S,[r(1.8,30.6,0,1.9,1.5),r(4,30.7,0,1.6,1.25,.04),r(7,30.75,.05,1.45,1.1,.05),r(10,30.8,.1,1.45,1.02,.05),r(11.4,30.8,.1,1.4,.95,.03),r(11.41,30.95,.1,.6,.5),r(12.4,31,.12,.45,.36),r(13.2,31.02,.14,.5,.25),r(14,31.02,.15,.05,.05)])}
+  return g.gltf()}
+
+function chichen(){
+  const g=shape(),A='#d5ccb2',B='#c2b799',C2='#a99d80',DK='#4a4336',n=9,H=24;
+  for(let i=0;i<n;i++){const h0=27.65-i*2.05,y0=i*H/n,y1=y0+H/n,w=h0*2;
+    g.box(i?B:B,0,(y0+y1)/2-(i?0:1),0,w,H/n+(i?0:2),w,1-.5/w,1-.5/w);g.box(A,0,y1-.2,0,w-.1,.42,w-.1);
+    for(const a of[0,90,180,270]){const c=turnPt(a,0,h0-.12),k=Math.floor((h0-5.6)/3);for(const s of[-1,1])for(let j=0;j<k;j++)g.panel(j%2?A:C2,c,a,.1,2.1,y0+.45,y1-(j%2?.5:.75),s*(6.8+j*3))}}
+  for(const a of[0,90,180,270]){
+    const steps=46,P=(u,y,d)=>{const p=turnPt(a,u,d);return[p[0],y,p[1]]};
+    for(let i=0;i<steps;i++){const y0=i*H/steps,y1=y0+H/steps,d=33.2-i*23.4/steps,e=d-23.4/steps;
+      g.quad(B,P(-4,y0,d),P(4,y0,d),P(4,y1,d),P(-4,y1,d));g.quad(A,P(-4,y1,d),P(4,y1,d),P(4,y1,e),P(-4,y1,e))}
+    for(const s of[-1,1]){const x0=s*4,x1=s*5.1,lo=Math.min(x0,x1),hi=Math.max(x0,x1);
+      g.quad(A,P(lo,.9,33.9),P(hi,.9,33.9),P(hi,H+.7,9.8),P(lo,H+.7,9.8));g.quad(C2,P(hi,-1,33.9),P(hi,-1,9.8),P(hi,H+.7,9.8),P(hi,.9,33.9));g.quad(C2,P(lo,-1,9.8),P(lo,-1,33.9),P(lo,.9,33.9),P(lo,H+.7,9.8));g.quad(B,P(lo,-1,33.9),P(hi,-1,33.9),P(hi,.9,33.9),P(lo,.9,33.9));
+      if(a===180){const h=turnPt(a,s*4.55,35);g.box(A,h[0],.75,h[1],1.5,1.5,2.6,.8,.8).box(DK,h[0],.65,h[1]-1.15,1.2,.35,.5)}}} // snake heads on the north stair
+  // temple on top
+  g.box(A,0,H+.4,0,17.5,.8,17.5).box(B,0,H+3,0,13.4,4.6,13.4).box(A,0,H+5.4,0,14.2,.5,14.2).box(B,0,H+6.1,0,13.2,1.1,13.2).box(A,0,H+6.8,0,13.8,.35,13.8);
+  for(const a of[0,90,270])g.panel(DK,turnPt(a,0,6.7),a,.06,1.9,H+.8,H+3.9);
+  for(const u of[-2.4,0,2.4])g.panel(DK,turnPt(180,0,6.7),180,.06,1.7,H+.8,H+4,u);
+  return g.gltf()}
+
+function petra(){
+  const g=shape(),R=rnd(77),A='#dba27b',L='#e9bb97',SH='#a8674a',DK='#371d17',band=['#c18763','#b97c59','#c68e6a','#b27453','#bd8260'];
+  // sandstone cliff around the carved front
+  const W=95,H=66,nx=46,ny=24,z=[],noise=Array.from({length:9},()=>[R()*.09+.03,R()*.16+.05,R()*6.3,R()*3+1]);
+  for(let j=0;j<=ny;j++){z.push([]);for(let i=0;i<=nx;i++){const x=(i/nx-.5)*W*2,y=j/ny*H-4;let d=0;for(const[a,b,c,k]of noise)d+=Math.sin(x*a+y*b*.5+c)*k*.42+Math.sin(x*a*3.1+c*2)*k*.16;
+    let v=3+d+R()*1.1-Math.max(0,y-44)*.7-Math.max(0,Math.abs(x)-20)*-.09;if(Math.abs(x)<17&&y<45)v=Math.max(v,3.6);z[j].push([x,y,v])}}
+  // soft layers: each band of rock is one smooth strip, left out where the front is carved
+  const strip=(j0,j1,i0,i1,c)=>g.surf(c,z.slice(j0,j1+1).map(row=>row.slice(i0,i1+1)));
+  const left=z[0].findIndex(p=>p[0]>-15.5),right=z[0].findIndex(p=>p[0]>14.5),top=z.findIndex(r=>r[0][1]>43);
+  for(let j=0;j<ny;j+=2){const c=band[(j/2)%5],e=Math.min(j+2,ny);if(j<top){strip(j,e,0,left,c);strip(j,e,right,nx,c)}else strip(j,e,0,nx,c)}
+  g.box(band[1],0,H/2-10,-24,W*2,H+4,44,.9,.6);
+  // frame of the cut, back wall, floor
+  g.box(band[0],-15.7,20,-1,3.2,47,9).box(band[2],15.7,20,-1,3.2,47,9).box(band[3],0,43.8,-1,34,3.4,9);
+  g.box('#e3c09a',0,-3.95,42,112,8,118,.42,.5);
+  g.box(SH,0,20,-4.4,30,46,2).box(A,0,-1.4,1,29,3.4,9);
+  const col=(x,zz,y0,y1,r)=>g.turn(L,x,zz,[[r*1.35,y0],[r*1.3,y0+.5],[r,y0+.7],[r*.88,y1-1.6],[r*1.05,y1-1.4],[r*1.45,y1-.2],[r*1.5,y1]],18);
+  // lower storey: six columns, beam, pediment
+  g.box(A,-9.7,7,-1.9,7.4,13,3).box(A,9.7,7,-1.9,7.4,13,3).box(DK,0,6.4,-3.3,11,12,.4).box('#1f0f0b',0,5,-3,4.6,8.6,.3).box(L,-2.7,5,-2.8,.6,9.2,.5).box(L,2.7,5,-2.8,.6,9.2,.5).box(L,0,9.7,-2.8,6.4,.8,.6);
+  for(const x of[-11.8,-7.4,-2.9,2.9,7.4,11.8])col(x,.9,.3,13.2,.82);
+  for(const s of[-1,1])g.box(SH,s*9.6,6.2,-.3,2.5,5.4,.2).box(L,s*9.6,3.2,-.1,2.8,.5,.6);
+  g.box(L,0,14,-.6,27,1.5,5.6).box(A,0,15.1,-.6,27.6,.8,6.2);
+  const ped=(x0,x1,xp,y,h,zf,c)=>{g.quad(c,[x0,y,zf],[x1,y,zf],[xp,y+h,zf],[xp,y+h,zf]);seg(g,L,[x0,y+.5,zf-1],[xp,y+h+.5,zf-1],2.6,.9);seg(g,L,[xp,y+h+.5,zf-1],[x1,y+.5,zf-1],2.6,.9)};
+  ped(-8.6,8.6,0,15.5,3.4,1.9,A);g.box(A,0,17.2,-1.6,27,3.4,3.4);
+  // upper storey: round temple between two broken pediments
+  g.box(A,0,20.2,-.9,27,1.6,5);
+  for(const s of[-1,1]){g.box(SH,s*9.2,26,-2.4,8.2,10.4,2);for(const u of[5.9,12.2])col(s*u,.3,21,31.4,.66);g.box(L,s*9.1,32,-.8,8.4,1.3,4.4);
+    ped(s>0?4.9:-13.3,s>0?13.3:-4.9,s*4.9,32.6,3.6,1.35,A);g.box(A,s*9.1,23.6,-.9,2.2,4.6,1.4).box(L,s*9.1,26.6,-.9,1.3,1.8,1.1)}
+  g.turn(A,0,-.6,[[3,21],[3,31.4]],28);for(const t of[-62,-21,21,62])col(Math.sin(t*rad)*3.35,-.6+Math.cos(t*rad)*3.35,21,31.4,.55);
+  g.turn(L,0,-.6,[[4.1,31.4],[4.3,32],[4.2,32.8],[4.4,33.2],[3.9,33.5],[2,35.3],[.7,36.6],[.7,37.2]],28).turn(L,0,-.6,[[.5,37],[1.1,37.6],[1.35,38.6],[1.1,39.5],[.45,40],[.6,40.4],[.1,40.9]],20);
+  for(let i=0;i<5;i++)g.box(L,0,-.2-i*.35,6+i*.7,12+i,.4,1.6);
+  return g.gltf()}
+
+// Great Wall: this line was traced from the satellite picture of the real wall at Mutianyu. [east, north] of the site
+const WALL=[[-522,833],[-473,766],[-427,715],[-471,687],[-482,605],[-473,533],[-413,482],[-358,420],[-300,391],[-271,296],[-240,196],[-191,133],[-162,67],[-104,33],[-53,-9],[0,0],[29,-67],[69,-149],[102,-240],[96,-313],[129,-376],[156,-431],[155,-540],[196,-613],[278,-689]];
+async function wall(s){
+  const g=shape(),A='#cdbb96',B='#b9a57f',TOP='#d8caa9',DK='#4a3f2f',path=[];
+  for(let i=0;i<WALL.length-1;i++){const[a,b]=[WALL[i],WALL[i+1]],m=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/9);for(let j=0;j<m;j++)path.push([a[0]+(b[0]-a[0])*j/m,a[1]+(b[1]-a[1])*j/m])}
+  let y=await Promise.all(path.map(([e,n])=>s.up(e,n)));
+  for(let k=0;k<3;k++)y=y.map((v,i)=>((y[i-1]??v)+v*2+(y[i+1]??v))/4);
+  const p=path.map(([e,n],i)=>[e,y[i]+6.5,-n]);
+  for(let i=0;i<p.length-1;i++){const a=p[i],b=p[i+1],dx=b[0]-a[0],dz=b[2]-a[2],l=Math.hypot(dx,dz),nx=-dz/l,nz=dx/l;
+    const over=[b[0]+dx*.06,b[1]+(b[1]-a[1])*.06,b[2]+dz*.06];seg(g,i%2?A:B,a,over,6.4,16,TOP);
+    for(const e of[-1,1]){const at=(t,up)=>[a[0]+dx*t+nx*e*3,a[1]+(b[1]-a[1])*t+up,a[2]+dz*t+nz*e*3];seg(g,A,at(0,.9),at(1,.9),.5,1.2);for(const t of[.04,.37,.7])seg(g,TOP,at(t,1.8),at(t+.2,1.8),.5,1)}}
+  // watchtowers
+  for(let i=6;i<p.length-2;i+=14){const c=p[i],q=p[i+1],a=Math.atan2(q[0]-c[0],q[2]-c[2])/rad,b=c[1]-9,t=c[1]+7,sq=r=>[[r,r],[-r,r],[-r,-r],[r,-r]].map(([u,d])=>{const v=turnPt(a,u,d);return[c[0]+v[0],c[2]+v[1]]});
+    g.prism(B,sq(5.6),b-6,t).prism(TOP,sq(5.9),t,t+.5);
+    for(const f of[0,90,180,270]){const v=turnPt(a+f,0,5.6),w=[c[0]+v[0],c[2]+v[1]];for(const u of f%180?[-3.2,0,3.2]:[-3.4,3.4])g.arch(DK,w,a+f,.08,1.3,t-4.4,t-1.6,u);if(!(f%180))g.arch(DK,w,a+f,.08,1.9,c[1]+.1,c[1]+3.2);
+      for(let k=-2;k<=2;k++){const m=turnPt(a+f,k*2.3-.65,5.6),o=turnPt(a+f,k*2.3+.65,5.6);seg(g,TOP,[c[0]+m[0],t+1.9,c[2]+m[1]],[c[0]+o[0],t+1.9,c[2]+o[1]],.5,1.6)}}
+    if(i%28===6){const h=q2=>sq(q2);g.prism(A,h(3.2),t+.4,t+3.4);const r=h(4.2),top=[c[0],t+6.4,c[2]];r.forEach((m,k)=>{const o=r[(k+1)%4];g.quad('#6d675f',[o[0],t+3.2,o[1]],[m[0],t+3.2,m[1]],top,top)})}}
+  return g.gltf()}
+
+// Machu Picchu: building areas traced from the satellite picture, filled with roofless stone houses that follow the slope
+const px=l=>l.map(([x,y])=>[(x-556)*1.163,(579-y)*1.163]);
+const TOWN=[[[528,487],[572,494],[606,556],[612,628],[588,622],[558,574],[533,522]],[[548,640],[582,632],[603,690],[562,737],[545,702]],[[492,574],[520,600],[546,648],[530,660],[502,618]]].map(px);
+async function machu(s){
+  const g=shape(),R=rnd(41),ST=['#c4bba8','#b3a994','#d0c8b6','#a69b86'],DK='#4a453b',GR='#6f8f4a',GR2='#7fa055',TH='#a48d5c',ax=147;
+  const inside=(poly,x,y)=>{let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const[a,b]=poly[i],[d,e]=poly[j];if((b>y)!==(e>y)&&x<(d-a)*(y-b)/(e-b)+a)c=!c}return c};
+  const w2=(e,n)=>[e,-n];
+  const house=async(e,n,a,l,w,h,roof)=>{const y=await s.up(e,n)+.7,c=w2(e,n),P=(u,d,up)=>{const v=turnPt(a,u,d);return[c[0]+v[0],y+up,c[1]+v[1]]},col=ST[R()*4|0],t=.75;
+    for(const d of[-w/2,w/2])seg(g,col,P(-l/2,d,h),P(l/2,d,h),t,h+4);
+    for(const u of[-l/2,l/2]){seg(g,col,P(u,-w/2,h),P(u,0,h+w*.3),t,h+4);seg(g,col,P(u,0,h+w*.3),P(u,w/2,h),t,h+4)}
+    for(const f of[0,180]){const v=turnPt(a+f,0,w/2+t/2),m=[c[0]+v[0],c[1]+v[1]];for(const u of l>8?[-2.4,2.4]:[0])g.panel(DK,m,a+f,.06,1.15,y+.1,y+1.75,u)}
+    if(roof){for(const d of[-1,1])g.quad(TH,P(-l/2-.7,d*(w/2+.9),h-.3),P(l/2+.7,d*(w/2+.9),h-.3),P(l/2+.7,0,h+w*.42),P(-l/2-.7,0,h+w*.42))}};
+  const jobs=[];
+  TOWN.forEach((poly,k)=>{for(let r=-16;r<=16;r++)for(let q=-24;q<=24;q++){const u=q*15.5+(r%2)*6+R()*3,d=r*11+R()*1.5,v=turnPt(ax,d,u),cx=poly.reduce((a,b)=>a+b[0],0)/poly.length,cy=poly.reduce((a,b)=>a+b[1],0)/poly.length,e=cx+v[0],n=cy+v[1];
+    if(inside(poly,e,n)&&R()>.13)jobs.push(house(e,n,90-ax+180+(R()-.5)*5+(R()>.82?90:0),9+R()*4.5,5.4+R()*1.6,1.5+R()*1.1,k===1&&R()>.84))}});
+  // farming terraces: steps of stone wall with grass on top
+  const strip=async(pts,k)=>{const y=await Promise.all(pts.map(([e,n])=>s.up(e,n)));for(let i=0;i<pts.length-1;i++){const a=w2(...pts[i]),b=w2(...pts[i+1]);seg(g,ST[k%4],[a[0],y[i]+1.7,a[1]],[b[0],y[i+1]+1.7,b[1]],1,6);
+      const dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz),nx=-dz/l*7,nz=dx/l*7,s2=k.side||1;g.quad(k%2?GR:GR2,[a[0],y[i]+1.6,a[1]],[b[0],y[i+1]+1.6,b[1]],[b[0]+nx*TS,y[i+1]+2,b[1]+nz*TS],[a[0]+nx*TS,y[i]+2,a[1]+nz*TS])}};
+  let TS=1;
+  const rows=(x0,y0,x1,y1,dx,dy,m)=>{for(let k=0;k<m;k++){const pts=[];for(let i=0;i<=10;i++)pts.push([x0+(x1-x0)*i/10+dx*k,y0+(y1-y0)*i/10+dy*k]);jobs.push(strip(px(pts),k))}};
+  rows(596,742,668,676,5,5.5,9);rows(560,800,640,900,7,-5,8);rows(618,520,640,640,6.5,0,3);
+  await Promise.all(jobs);
+  // the high sun temple hill and the round tower
+  const y=await s.up(-49,-38);for(let i=0;i<4;i++)g.box(ST[i],-49,y+i*2.2,38,24-i*5,4.4,20-i*4);g.box(ST[2],-49,y+9.6,38,1.2,2.2,1.4);
+  return g.gltf()}
+
+/* Real position, height above sea of the model's ground, direction the front faces, and how the ground around it is shaped (e = metres east, n = metres north) */
+const fade=(d,a,b)=>{const t=clamp((d-a)/(b-a),0,1);return t*t*(3-2*t)},mix=(a,b,t)=>a*(1-t)+b*t;
+const SITES={
+ taj:{name:'Taj Mahal',country:'India',lat:27.17501,lon:78.0421,h:163,face:180,build:taj,reach:1200,
+  ground:(e,n,h)=>mix(163,h,fade(Math.hypot(Math.max(0,Math.abs(e)-170),Math.max(0,n-62,-n-420)),0,130)),
+  view:{head:-22,pitch:-13,range:300,min:90,max:520,aim:32},from:{brg:180,back:1500,up:-10},arrive:360,
+  tip:'Did you notice? All four sides look the same.',icon:'M8 58V24h3v34zM73 58V24h3v34zM18 58V34h13v-6h22v6h13v24H48V44q-6-8-12 0v14zM42 2q1 5 6 9 9 7 4 15H32q-5-8 4-15 5-4 6-9z'},
+ wall:{name:'Great Wall of China',country:'China',lat:40.44063,lon:116.56011,h:null,gamma:1.25,face:180,build:wall,reach:1200,ground:(e,n,h)=>h,
+  view:{head:-28,pitch:-14,range:330,min:60,max:900,aim:20},from:{brg:140,back:1900,up:150},arrive:520,
+  tip:'See how the wall follows the tops of the hills? From up here, guards could see a long way.',icon:'M2 58V40h5v-5h5v5h8V22h4v-5h5v5h5v-5h5v5h4v18h9v-5h5v5h8V28h4v-4h4v4h5v30zM28 40v-8h7v8z'},
+ petra:{name:'Petra',country:'Jordan',lat:30.32228,lon:35.45146,h:985,face:60,build:petra,reach:600,
+  ground:(e,n,h)=>{const d=e*.866+n*.5,u=Math.abs(-e*.5+n*.866),o=Math.hypot(Math.max(0,u-64),Math.max(0,d-110,-d-4));return mix(985,Math.max(h,d<0?990:h),fade(o,0,60))},
+  view:{head:240,pitch:-3,range:84,min:36,max:130,aim:15,limit:48},from:{brg:60,back:1500,up:230},arrive:380,
+  tip:'Nobody stacked blocks to make this. It was cut straight into the cliff, starting from the top.',icon:'M10 58V34h64v24h-6V38h-6v20h-5V38h-9v20H36V38h-9v20h-5V38h-6v20zM8 32l34-9 34 9zM16 21V8l14 6v7zM68 21V8l-14 6v7zM34 21V10q8-9 16 0v11z'},
+ colosseum:{name:'Colosseum',country:'Italy',lat:41.89022,lon:12.49237,h:29,face:202,build:colosseum,reach:600,
+  ground:(e,n,h)=>mix(29,h,fade(Math.hypot(e,n),125,210)),
+  view:{head:165,pitch:-24,range:290,min:120,max:480,aim:22},from:{brg:330,back:1500,up:130},arrive:360,
+  tip:'One side is taller than the other. Earthquakes knocked part of the outer wall down.',icon:'M4 58V22q20-14 46-12l6 10 20 6v32zM12 54h7V44q-3-5-7 0zM26 54h7V43q-3-5-7 0zM40 54h7V43q-3-5-7 0zM54 54h7V44q-3-5-7 0zM13 36h6v-7q-3-4-6 0zM27 35h6v-8q-3-4-6 0zM41 35h6v-8q-3-4-6 0z',even:1},
+ christ:{name:'Christ the Redeemer',country:'Brazil',lat:-22.95193,lon:-43.21047,h:704,face:90,build:christ,reach:900,
+  ground:(e,n,h)=>{const d=Math.hypot(Math.max(0,e-14,-e-60),n);return Math.max(h>703?703:h,701.5-Math.max(0,d-46)*.95)},
+  view:{head:292,pitch:-4,range:78,min:34,max:420,aim:27},from:{brg:90,back:1700,up:40},arrive:330,
+  tip:'His arms are stretched wide, about 28 metres from hand to hand.',icon:'M38 58l1-30L6 24v-4l31-3q-1-3-1-7 0-8 6-8t6 8q0 4-1 7l31 3v4l-33 4 1 30z'},
+ machu:{name:'Machu Picchu',country:'Peru',lat:-13.1631,lon:-72.545,h:null,gamma:1.25,face:180,build:machu,reach:900,ground:(e,n,h)=>h,
+  view:{head:-14,pitch:-20,range:380,min:80,max:700,aim:6},from:{brg:65,back:1700,up:130},arrive:420,
+  tip:'The town sits on a ridge between two mountains, with steep drops on both sides.',icon:'M2 58l20-26 8 8L48 4l14 26 8-6 12 34zM18 58h12v-9l-6-5-6 5zM34 58h14V48l-7-6-7 6zM52 58h12v-9l-6-5-6 5z',even:1},
+ chichen:{name:'Chichen Itza',country:'Mexico',lat:20.68295,lon:-88.56864,h:33,face:201,build:chichen,reach:600,
+  ground:(e,n,h)=>mix(33,Math.min(h,40),fade(Math.hypot(e,n),120,220)),
+  view:{head:232,pitch:-15,range:115,min:50,max:300,aim:14},from:{brg:20,back:1500,up:90},arrive:300,
+  tip:'There are stairs on all four sides. Look for the stone snake heads at the bottom of one of them.',icon:'M2 58v-7h7v-7h7v-7h7v-7h7v-7h4V10h16v13h4v7h7v7h7v7h7v7h7v7zM37 58h10V24H37z',even:1}};
+const TOUR=Object.keys(SITES);
+for(const[id,s]of Object.entries(SITES)){s.id=id;s.fact='';s.big=0;
+  s.up=async(e,n)=>await elevation(s.lat+n/111320,s.lon+e/(111320*Math.cos(s.lat*rad)))-s.h}
+function level(lat,lon,h){for(const s of Object.values(SITES)){const n=(lat-s.lat)*111320;if(Math.abs(n)>s.reach)continue;const e=(lon-s.lon)*111320*Math.cos(lat*rad);if(Math.abs(e)<s.reach)h=s.ground(e,n,h)}return h}
+// build a wonder's model the first time it is needed
+async function raise(s){
+  if(s.model||s.busy)return s.busy;
+  return s.busy=(async()=>{s.h??=await elevation(s.lat,s.lon);
+    const m=await C.Model.fromGltfAsync({url:URL.createObjectURL(new Blob([JSON.stringify(await s.build(s))],{type:'model/gltf+json'}))});
+    C.Transforms.headingPitchRollToFixedFrame(C.Cartesian3.fromDegrees(s.lon,s.lat,s.h),new C.HeadingPitchRoll((s.face-90)*rad,0,0),C.Ellipsoid.WGS84,C.Transforms.eastNorthUpToFixedFrame,m.modelMatrix);
+    s.model=scene.primitives.add(m)})()}
+
+const models={};
+
+/* ---------- Player ---------- */
+const P={lat:27.16,lon:78.03,h:500,head:0,v:0,vz:0,turn:0,ground:170,pitch:0,roll:0};
+const cam={yaw:0,pitch:0,zoom:1,drag:false};
+let L=null; // L = the lesson in progress
+let goal=null,playing=false,moving=false,frame=0;
+const keys={};
+const busy=()=>!playing||moving||!!document.querySelector('dialog[open]');
+const step=(lat,lon,brg,d)=>[clamp(lat+d*Math.cos(brg*rad)/R/rad,-84,84),((lon+d*Math.sin(brg*rad)/(R*Math.cos(lat*rad))/rad+540)%360)-180];
+function away(lat,lon){ // distance and bearing from the player
+  const a=P.lat*rad,b=lat*rad,dl=(lon-P.lon)*rad;
+  const s=Math.sin((b-a)/2)**2+Math.cos(a)*Math.cos(b)*Math.sin(dl/2)**2;
+  return[2*R*Math.asin(Math.min(1,Math.sqrt(s))),Math.atan2(Math.sin(dl)*Math.cos(b),Math.cos(a)*Math.sin(b)-Math.sin(a)*Math.cos(b)*Math.cos(dl))/rad]}
+function groundAt(lat,lon){
+  const c=C.Cartographic.fromDegrees(lon,lat);
+  return globe.getHeight(c)}
+
+/* ---------- Coins ---------- */
+const coinPic=(()=>{const c=document.createElement('canvas');c.width=c.height=96;const g=c.getContext('2d');
+  const disc=(r,f)=>{g.fillStyle=f;g.beginPath();g.arc(48,48,r,0,7);g.fill()};disc(47,'#c98706');disc(42,'#ffc531');disc(32,'#eda81a');disc(29,'#ffd766');
+  g.fillStyle='#c98706';g.beginPath();for(let i=0;i<10;i++){const r=i%2?8:19,t=i*Math.PI/5-Math.PI/2;g.lineTo(48+r*Math.cos(t),48+r*Math.sin(t))}g.fill();return c})();
+let coins=[];
+function clearCoins(){coinsLayer.removeAll();coins=[]}
+function trail(){
+  const r=RIDES[S.ride];let[lat,lon]=step(P.lat,P.lon,P.head+(Math.random()-.5)*70,r.gap*(2.5+Math.random()*4)),b=P.head+(Math.random()-.5)*80;
+  const agl=S.ride==='plane'?Math.max(30,P.h-P.ground+(Math.random()-.5)*50):r.coin*.7;
+  for(let i=0;i<5;i++){
+    const g=groundAt(lat,lon)??P.ground;
+    coins.push({lat,lon,agl,g,b:coinsLayer.add({position:C.Cartesian3.fromDegrees(lon,lat,g+agl),image:coinPic,imageId:'coin',sizeInMeters:true,width:r.coin,height:r.coin}),t:Math.random()*6});
+    [lat,lon]=step(lat,lon,b,r.gap);b+=(Math.random()-.5)*24}}
+function runCoins(dt,now){
+  const r=RIDES[S.ride],grab=r.grab*(1+.35*lvl('magnet')),pull=grab*1.8;
+  if(coins.length<16)trail();
+  coins=coins.filter((c,i)=>{
+    if((i+frame)%30===0)c.g=groundAt(c.lat,c.lon)??c.g;
+    const[d,brg]=away(c.lat,c.lon),dz=c.g+c.agl-P.h,full=Math.hypot(d,S.ride==='plane'?dz:0);
+    if(full<grab){earn(COIN+2*lvl('value'));coinsLayer.remove(c.b);return false}
+    if(d>r.gap*16){coinsLayer.remove(c.b);return false}
+    if(full<pull){[c.lat,c.lon]=step(c.lat,c.lon,brg+180,Math.min(d,r.speed*1.2*dt));c.agl-=clamp(dz,-1,1)*r.climb*dt}
+    c.b.position=C.Cartesian3.fromDegrees(c.lon,c.lat,c.g+c.agl);
+    c.b.width=r.coin*Math.max(.12,Math.abs(Math.cos(now/450+c.t)));
+    return true})}
+let audio;
+function chime(notes){if(!S.sound)return;try{audio??=new AudioContext();notes.forEach((f,i)=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.08;
+  o.frequency.value=f;o.type='triangle';g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.3)})}catch{}}
+function earn(n){S.coins+=n;$('coins').textContent=S.coins;chime([880,1320]);save()}
+
+/* ---------- Destination marker ---------- */
+let beam=null;
+function mark(p,ground){
+  if(beam)scene.primitives.remove(beam);
+  beam=null; if(!p)return;
+  const len=p.big?2600:900,m=C.Matrix4.multiplyByTranslation(C.Transforms.eastNorthUpToFixedFrame(C.Cartesian3.fromDegrees(p.lon,p.lat,ground)),new C.Cartesian3(0,0,len/2),new C.Matrix4());
+  beam=scene.primitives.add(new C.Primitive({allowPicking:false,asynchronous:false,
+    geometryInstances:new C.GeometryInstance({modelMatrix:m,geometry:new C.CylinderGeometry({length:len,topRadius:p.big?60:14,bottomRadius:p.big?60:14,vertexFormat:C.PerInstanceColorAppearance.FLAT_VERTEX_FORMAT}),
+      attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(C.Color.fromCssColorString('#ffc531').withAlpha(.42))}}),
+    appearance:new C.PerInstanceColorAppearance({flat:true,translucent:true,closed:true})}))}
+
+/* ---------- Travel ---------- */
+async function travel(p,from){
+  moving=true;document.querySelectorAll('dialog[open]').forEach(d=>d.close());
+  toast('Off to '+p.name,'Loading the view');
+  const fly=S.ride==='plane',known=p.fact!==undefined,back=from?.back??(known?(p.big?(fly?8000:3000):(fly?2200:900)):0);
+  if(L&&!from)leave();
+  const brg=from?.brg??200;[P.lat,P.lon]=step(p.lat,p.lon,brg,back);P.head=known?away(p.lat,p.lon)[1]:0;
+  const[g,pg]=await Promise.all([elevation(P.lat,P.lon),elevation(p.lat,p.lon)]);
+  P.ground=P.target=g;P.h=g+(fly?from?Math.max(120,(p.h??pg)-g+from.up):p.big?900:320:RIDES[S.ride].lift);P.v=P.vz=P.turn=0;cam.yaw=cam.pitch=0;P.aim=fly?P.h:null;
+  goal=p;mark(known?p:null,pg);clearCoins();moving=false}
+function runGoal(){
+  if(!goal)return;
+  const[d,b]=away(goal.lat,goal.lon),known=goal.fact!==undefined,done=S.found.includes(goal.name);
+  $('goaltext').textContent=!known?goal.name:done?goal.name+', found':goal.name+', '+(d<1000?Math.round(d/10)*10+' m':(d/1000).toFixed(1)+' km');
+  $('arrow').style.transform=`rotate(${b-P.head-cam.yaw}deg)`;$('arrow').style.display=known?'':'none';
+  if(beam)beam.show=d>(goal.big?2500:700);
+  if(L){if(L.step==='fly'&&d<L.site.arrive)look();return}
+  if(known&&!done&&d<(goal.big?1300:260)){S.found.push(goal.name);earn(FOUND);chime([660,880,1100,1320]);toast(`You found ${goal.name}! +${FOUND} coins`,goal.fact,9000)}}
+let toastT;
+function toast(a,b='',ms=3500){const t=$('toast');t.replaceChildren(Object.assign(document.createElement('b'),{textContent:a}),Object.assign(document.createElement('span'),{textContent:b}));t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,ms)}
+
+/* ---------- Movement and camera, every frame ---------- */
+const ease=(a,b,rate,dt)=>a+(b-a)*(1-Math.exp(-rate*dt));
+let last=performance.now(),spin=0;
+scene.preUpdate.addEventListener(()=>{
+  const now=performance.now(),dt=Math.min(.1,(now-last)/1000);last=now;frame++;
+  if(!playing){spin+=dt*3;camera.setView({destination:C.Cartesian3.fromDegrees(60+spin,18,15e6)});return}
+  for(const s of Object.values(SITES)){if(s.model)s.model.show=true;else if(frame%60===1&&!s.busy&&away(s.lat,s.lon)[0]<9000)raise(s)}
+  coinsLayer.show=L?.step!=='look';scene.light.color=L?.step==='look'?WARM:C.Color.WHITE;scene.light.intensity=L?.step==='look'?4.2:2.6;
+  if(L?.step==='look')return circle(dt);
+  const r=RIDES[S.ride],fly=S.ride==='plane',k=busy()?{}:keys,top=r.speed*(1+.25*lvl('speed'));
+  const want=k.back?-top*.35:(k.fwd||(S.cruise&&!busy()))?top:0;
+  P.v=ease(P.v,want,fly?1.1:1.6,dt);
+  P.turn=ease(P.turn,((k.right?1:0)-(k.left?1:0))*r.turn,4,dt);
+  P.head=(P.head+P.turn*dt*(P.v<-1?-1:1)+360)%360;
+  [P.lat,P.lon]=step(P.lat,P.lon,P.head,P.v*dt);
+  const g=groundAt(P.lat,P.lon);if(g!==undefined)P.target=g;
+  if(P.target!==undefined&&Math.abs(P.target-P.ground)<4000)P.ground=ease(P.ground,P.target,P.target>P.ground?14:9,dt);
+  P.target??=P.ground;
+  const lift=(k.up?1:0)-(k.down?1:0);
+  if(fly){P.vz=ease(P.vz,lift*r.climb*(1+.12*lvl('speed')),2.5,dt);if(lift)P.aim=null;
+    // rough ground shown while the map loads can push the plane up: glide back to the planned height
+    if(P.aim!=null&&P.h>P.aim+1)P.h=ease(P.h,Math.max(P.aim,P.ground+60),1.6,dt);
+    P.h=clamp(P.h+P.vz*dt,P.ground+r.lift,P.ground+9000);
+    P.pitch=ease(P.pitch,P.vz/r.climb*14,4,dt);P.roll=P.turn/r.turn*28}
+  else{P.h=P.ground;cam.pitch=clamp(cam.pitch-lift*35*dt,-60,8);
+    let slope=0;{const l=S.ride==='car'?2:1,a=groundAt(...step(P.lat,P.lon,P.head,l)),b=groundAt(...step(P.lat,P.lon,P.head+180,l));if(a!==undefined&&b!==undefined)slope=Math.atan2(a-b,2*l)/rad}
+    P.pitch=ease(P.pitch,clamp(slope,-40,40),8,dt);P.roll=P.turn/r.turn*(S.ride==='bike'?18*clamp(P.v/r.speed,0,1):-3)}
+  const pos=C.Cartesian3.fromDegrees(P.lon,P.lat,P.h);
+  for(const[n,m]of Object.entries(models)){m.show=n===S.ride;if(m.show)C.Transforms.headingPitchRollToFixedFrame(pos,new C.HeadingPitchRoll((P.head-90)*rad,P.pitch*rad,P.roll*rad),C.Ellipsoid.WGS84,C.Transforms.eastNorthUpToFixedFrame,m.modelMatrix)}
+  if(!busy())runCoins(dt,now);
+  if(frame%6===0){runGoal();if(L?.step==='fly'&&P.v>25)$('card').hidden=true;$('read').textContent=Math.round(Math.abs(P.v)*3.6)+' km/h'+(fly?', '+Math.round(P.h-P.ground).toLocaleString()+' m above ground':'')}
+  // camera
+  if(!cam.drag&&Math.abs(P.v)>2)cam.yaw=ease(cam.yaw,0,.8,dt);
+  const range=r.cam*cam.zoom,brg=P.head+cam.yaw-P.turn*.12;
+  let pitch=clamp(r.camPitch+cam.pitch+(fly?0:P.pitch*Math.cos(cam.yaw*rad)),-88,30);
+  const eye=step(P.lat,P.lon,brg+180,range*Math.cos(pitch*rad)),eg=groundAt(...eye),aim=P.h+r.cam*.12;
+  if(eg!==undefined){const low=Math.asin(clamp((eg+1.2-aim)/range,-1,.98))/rad;pitch=Math.min(pitch,-low)}
+  camera.lookAt(C.Cartesian3.fromDegrees(P.lon,P.lat,aim),new C.HeadingPitchRange(brg*rad,pitch*rad,range));
+  const up=C.Cartesian3.normalize(pos,new C.Cartesian3()),dir=C.Cartesian3.multiplyByScalar(up,-1.1,new C.Cartesian3());
+  scene.light.direction=C.Cartesian3.normalize(C.Cartesian3.add(dir,camera.directionWC,dir),dir)});
+
+/* ---------- Picture quality: follows how fast this phone or computer draws ---------- */
+const PX=Math.min(devicePixelRatio||1,2),SMALL=TOUCH&&Math.min(innerWidth,innerHeight)<900;
+let scale=SMALL?Math.min(PX,1.25):1,quality=SMALL?2.5:2,ticks=0,since=performance.now();
+scene.msaaSamples=SMALL?2:4;globe.tileCacheSize=SMALL?60:100;
+const setQuality=()=>{widget.resolutionScale=scale;globe.maximumScreenSpaceError=quality};setQuality();
+scene.postRender.addEventListener(()=>{
+  ticks++;const now=performance.now(),t=now-since;if(t<3000)return;
+  const fps=ticks*1000/t;ticks=0;since=now;if(!playing||document.hidden||t>5000)return;
+  if(fps<24&&(scale>.7||quality<4)){scale=Math.max(.7,scale-.2);quality=Math.min(4,quality+.5);setQuality()}
+  else if(fps>50&&SMALL&&scale<PX&&!slowed){scale=Math.min(PX,scale+.15);setQuality()}
+  if(fps<24)slowed=true});
+let slowed=false;
+
+/* ---------- Input ---------- */
+if(TOUCH){$('howto').textContent='Hold the buttons to move. Slide one finger to look around, pinch with two fingers to zoom.';$('cKey').hidden=true}
+const MAP={ArrowUp:'fwd',ArrowDown:'back',ArrowLeft:'left',ArrowRight:'right',KeyW:'up',KeyS:'down',PageUp:'up',PageDown:'down'};
+const light=()=>document.querySelectorAll('.pad button').forEach(b=>b.classList.toggle('on',!!keys[b.dataset.k]));
+addEventListener('keydown',e=>{if(busy()||e.ctrlKey||e.metaKey)return;const k=MAP[e.code];if(k){keys[k]=true;light();e.preventDefault()}else if(e.code==='KeyC'&&!e.repeat)L||cruise()});
+addEventListener('keyup',e=>{const k=MAP[e.code];if(k){keys[k]=false;light()}});
+const release=()=>{for(const k in keys)keys[k]=false;light()};
+addEventListener('blur',release);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){release();window.speechSynthesis?.cancel()}});
+for(const t of['gesturestart','dblclick'])document.addEventListener(t,e=>e.preventDefault());
+document.addEventListener('contextmenu',e=>{if(TOUCH&&!e.target.closest('input,a'))e.preventDefault()});
+document.querySelectorAll('.pad button').forEach(b=>{const set=v=>{keys[b.dataset.k]=v;light()};
+  b.onpointerdown=e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch{}set(true)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>set(false);b.oncontextmenu=e=>e.preventDefault();
+  b.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();set(true)}};b.onkeyup=e=>{if(e.key===' '||e.key==='Enter')set(false)};b.onblur=()=>set(false)});
+const w=$('world');
+// one finger looks around, two fingers zoom
+const fingers=new Map(),gap=()=>{const[a,b]=[...fingers.values()];return Math.hypot(a.x-b.x,a.y-b.y)||1};
+const zoom=f=>{if(L?.step==='look')L.range=clamp(L.range*f,L.site.view.min,L.site.view.max);else cam.zoom=clamp(cam.zoom*f,.6,6)};
+w.onpointerdown=e=>{if(!playing)return;fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});cam.drag=true;try{w.setPointerCapture(e.pointerId)}catch{}};
+w.onpointermove=e=>{
+  const f=fingers.get(e.pointerId);if(!f)return;
+  if(fingers.size===2){const was=gap();f.x=e.clientX;f.y=e.clientY;return zoom(was/gap())}
+  const dx=e.clientX-f.x,dy=e.clientY-f.y;f.x=e.clientX;f.y=e.clientY;if(fingers.size>2)return;
+  if(L?.step==='look'){L.head+=dx*.3;L.turned+=Math.abs(dx*.3);L.pitch=clamp(L.pitch-dy*.2,-75,-1)}
+  else{cam.yaw+=dx*.25;cam.pitch=clamp(cam.pitch-dy*.2,-70,30)}};
+w.onpointerup=w.onpointercancel=w.onlostpointercapture=e=>{fingers.delete(e.pointerId);cam.drag=fingers.size>0};
+w.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.001))},{passive:false});
+
+/* ---------- Menus ---------- */
+const open=d=>{release();$(d).showModal()};
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+document.querySelectorAll('dialog').forEach(d=>d.onclick=e=>{if(e.target===d)d.close()});
+function card(p,note){const b=document.createElement('button'),s=document.createElement('small');b.append(p.name,s);s.textContent=note;b.onclick=()=>travel(p);return b}
+function drawPlaces(){$('places').replaceChildren(...PLACES.map(p=>card(p,p.where+(S.found.includes(p.name)?', found':', +'+FOUND+' coins'))))}
+$('bPlaces').onclick=()=>{drawPlaces();open('dPlaces')};
+$('search').onsubmit=async e=>{e.preventDefault();
+  const q=$('q').value.trim(),out=$('results');if(!q)return;
+  const m=q.match(/^(-?\d+(?:\.\d+)?)[,\s]+(-?\d+(?:\.\d+)?)$/);
+  if(m&&Math.abs(m[1])<=84&&Math.abs(m[2])<=180)return travel({name:'Your spot',lat:+m[1],lon:+m[2]});
+
+  out.textContent='Searching';
+  const get=async u=>{const r=await fetch(u+encodeURIComponent(q),{signal:AbortSignal.timeout(6000)});if(!r.ok)throw Error(r.status);return r.json()};
+  const line=a=>[...new Set(a)].filter(Boolean).join(', ');
+  // Photon knows streets and sights; Open-Meteo knows towns and mountains and is the backup
+  const photon=async()=>((await get('https://photon.komoot.io/api/?limit=6&q=')).features||[]).map(({properties:a,geometry:g})=>[{name:a.name||a.street||q,lat:g.coordinates[1],lon:g.coordinates[0]},line([a.city,a.state,a.country])]);
+  const meteo=async()=>((await get('https://geocoding-api.open-meteo.com/v1/search?count=6&name=')).results||[]).map(a=>[{name:a.name,lat:a.latitude,lon:a.longitude},line([a.admin1,a.country])]);
+  try{let f=await photon().catch(()=>[]);if(!f.length)f=await meteo();
+    if(!f.length)out.textContent='Nothing found. Try a nearby town.';else out.replaceChildren(...f.map(([p,t])=>card(p,t)))
+  }catch{out.textContent='Search is not answering. You can type a latitude and longitude instead, such as 27.17, 78.04.'}};
+function drawShop(){
+  $('shopCoins').textContent=S.coins;const box=$('shop');box.replaceChildren();
+  for(const[n,r]of Object.entries(RIDES)){
+    box.append(Object.assign(document.createElement('h3'),{textContent:r.name}));
+    for(const[k,title,what,base]of UPS){
+      const l=S.up[n][k]||0,cost=Math.round(base*1.6**l/5)*5,row=document.createElement('div'),t=document.createElement('span'),b=document.createElement('button');
+      row.className='row';t.append(title,Object.assign(document.createElement('small'),{textContent:`${what}. Level ${l} of ${MAX}`}));
+      b.textContent=l>=MAX?'Complete':cost+' coins';b.disabled=l>=MAX||S.coins<cost;b.className='main';b.setAttribute('aria-label',`${r.name}, ${title}, ${b.textContent}`);
+      b.onclick=()=>{S.coins-=cost;S.up[n][k]=l+1;$('coins').textContent=S.coins;chime([520,780,1040]);save();drawShop()};
+      row.append(t,b);box.append(row)}}}
+$('bShop').onclick=()=>{drawShop();open('dShop')};
+
+function drawSet(){for(const[id,k]of[['sCruise','cruise'],['sSound','sound']]){$(id).textContent=S[k]?'On':'Off';$(id).setAttribute('aria-pressed',S[k])}}
+function cruise(){S.cruise=!S.cruise;save();drawSet();toast('Keep moving is '+(S.cruise?'on':'off'))}
+$('sCruise').onclick=cruise;$('sSound').onclick=()=>{S.sound=!S.sound;save();drawSet()};
+$('bSet').onclick=()=>{drawSet();open('dSet')};
+function ride(n){
+  if(n===S.ride)return;const was=S.ride;S.ride=n;P.v=P.vz=0;cam.pitch=0;save();clearCoins();drawRides();
+  if(n==='plane')P.h=P.ground+120;else if(was==='plane')toast(RIDES[n].name,'You are on the ground. Up and down now move your view.')}
+function drawRides(){$('rides').replaceChildren(...Object.entries(RIDES).map(([n,r])=>{const b=document.createElement('button');b.textContent=r.name;b.setAttribute('aria-pressed',n===S.ride);b.onclick=()=>{ride(n);document.activeElement.blur()};return b}))}
+
+// older versions could keep a Google key in the browser: remove it
+try{localStorage.removeItem('window-seat-google')}catch{}
+
+/* ---------- The Taj Mahal lesson: fly there, look around, real photos, quiz, stamp ---------- */
+const DATA=window.LESSONS||{};
+function cardSay(text,...btns){$('card').hidden=false;$('cardtext').textContent=text;
+  $('cardbtns').replaceChildren(...btns.map(([t,f,main])=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;if(main)b.className='main';return b}))}
+const lessonHud=on=>{for(const id of['bPlaces','bShop','bSet','rides'])$(id).hidden=on;$('bLeave').hidden=!on;if(!on)$('card').hidden=true};
+async function lesson(id){
+  const s=SITES[id];picture.gamma=1;S.ride='plane';drawRides();L={step:'fly',site:s};lessonHud(true);$('read').hidden=false;
+  cardSay('Hold the forward button and fly to the yellow beam.');
+  s.h??=await elevation(s.lat,s.lon);raise(s);
+  await travel(s,s.from);$('toast').hidden=true}
+function look(){
+  const s=L.site,v=s.view;release();P.v=P.vz=P.turn=0;clearCoins();mark(null);$('goaltext').textContent=s.name;
+  L={site:s,step:'look',head:v.head,pitch:v.pitch,range:v.range,turned:0};$('read').hidden=true;
+  if(!S.found.includes(s.name)){S.found.push(s.name);earn(FOUND)}chime([660,880,1100,1320]);
+  cardSay(`You made it! Press left and right to ${v.limit?'look from both sides':'go around'}, and forward to get closer.`,['See real photos',()=>photos(0),true])}
+// light from behind the viewer's left shoulder
+const sunFor=head=>{const h=(head+35)*rad;return new C.Cartesian3(Math.sin(h),Math.cos(h),-.8)};
+function circle(dt){
+  const s=L.site,v=s.view,k=busy()?{}:keys;for(const m of Object.values(models))m.show=false;
+  const t=((k.right?1:0)-(k.left?1:0))*34*dt;L.head-=t;L.turned+=Math.abs(t);
+  picture.gamma=s.gamma||1.2;
+  if(v.limit)L.head=clamp(L.head,v.head-v.limit,v.head+v.limit);
+  L.pitch=clamp(L.pitch-((k.up?1:0)-(k.down?1:0))*26*dt,-75,-1);
+  L.range=clamp(L.range*Math.exp(((k.back?1:0)-(k.fwd?1:0))*.7*dt),v.min,v.max);
+  if(!L.told&&L.turned>(v.limit?70:200)){L.told=true;chime([880,1100]);cardSay(s.tip,['See real photos',()=>photos(0),true])}
+  const wide=Math.max(1,1.15/camera.frustum.aspectRatio),range=L.range*wide,aim=s.h+v.aim*(1.05-.55*L.range/v.max)-(wide>1.3?L.range*.16:0);
+  // keep the view above hills behind the viewer
+  let pitch=L.pitch;for(let i=0;i<14;i++){const p=step(s.lat,s.lon,L.head+180,range*Math.cos(pitch*rad)),g=globe.getHeight(C.Cartographic.fromDegrees(p[1],p[0]));if(g===undefined||aim-range*Math.sin(pitch*rad)>g+4)break;pitch-=4}
+  camera.lookAt(C.Cartesian3.fromDegrees(s.lon,s.lat,aim),new C.HeadingPitchRange(L.head*rad,Math.max(-85,pitch)*rad,range));
+  const sun=C.Matrix4.multiplyByPointAsVector(C.Transforms.eastNorthUpToFixedFrame(camera.positionWC),sunFor(L.head),new C.Cartesian3());
+  scene.light.direction=C.Cartesian3.normalize(sun,sun)}
+const pics=()=>DATA[L.site.id].photos,asks=()=>DATA[L.site.id].quiz;
+let shot=0;
+const hush=()=>window.speechSynthesis?.cancel();
+// phones get the smaller copy unless the screen is large and sharp
+const photoUrl=f=>'photos/'+f.file+(Math.max(innerWidth,innerHeight)>1000?'':'-small')+'.jpg';
+function photos(i){
+  hush();shot=i;const f=pics()[i];if(!f)return;
+  const pic=$('pic'),wait=$('picwait');pic.hidden=true;wait.hidden=false;wait.textContent='Loading photo';
+  pic.onload=()=>{pic.hidden=false;wait.hidden=true};pic.onerror=()=>{wait.textContent='This photo did not load. Check your internet connection, then press Back or Next to try again.'};
+  pic.removeAttribute('src');pic.src=photoUrl(f);pic.alt=f.alt;if(pics()[i+1])new Image().src=photoUrl(pics()[i+1]);
+  $('picname').textContent=f.title;$('picfact').textContent=f.fact;
+  const by=$('picby'),link=(t,h)=>Object.assign(document.createElement('a'),{textContent:t,href:h,target:'_blank',rel:'noopener'});
+  by.replaceChildren(`Photo ${i+1} of ${pics().length}, by ${f.by}. `,link('Original',f.page),', ',link(f.licence,f.licenceUrl),`, ${f.change}.`);
+  $('pPrev').disabled=!i;$('pNext').textContent=i<pics().length-1?'Next photo':'Start the quiz';
+  if(!$('dPhotos').open)open('dPhotos');$('cap').scrollTop=0;$('pNext').focus({preventScroll:true})}
+$('pPrev').onclick=()=>photos(shot-1);
+$('pNext').onclick=()=>{if(shot<pics().length-1)return photos(shot+1);L.seen=true;$('dPhotos').close();quiz(0)};
+$('pSay').hidden=!window.speechSynthesis;
+$('pSay').onclick=()=>{hush();const u=new SpeechSynthesisUtterance(pics()[shot].title+'. '+pics()[shot].fact),v=speechSynthesis.getVoices();
+  u.voice=v.find(x=>/en[-_]IN/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))||null;u.lang=u.voice?.lang||'en-IN';u.rate=.9;speechSynthesis.speak(u)};
+$('dPhotos').addEventListener('keydown',e=>{if(e.key==='ArrowRight'&&shot<pics().length-1)photos(shot+1);if(e.key==='ArrowLeft'&&shot)photos(shot-1)});
+$('dPhotos').addEventListener('close',()=>{hush();again()});
+$('dQuiz').addEventListener('close',()=>{hush();again()});
+const again=()=>{if(L?.step==='look')cardSay(L.seen?'Look around again, or take the quiz.':'Look around, or go back to the photos.',['Real photos',()=>photos(0),!L.seen],...(L.seen?[['Quiz',()=>quiz(0),true]]:[]))};
+function quiz(i){
+  const q=asks()[i],box=$('quiz');let tries=0;
+  $('qhead').textContent=`Question ${i+1} of ${asks().length}`;
+  const img=Object.assign(document.createElement('img'),{src:photoUrl(pics()[q.photo]),alt:pics()[q.photo].alt}),t=Object.assign(document.createElement('h3'),{textContent:q.ask}),
+    ans=Object.assign(document.createElement('div'),{id:'answers'}),note=document.createElement('p');note.setAttribute('role','status');
+  ans.append(...q.answers.map((a,n)=>{const b=document.createElement('button');b.textContent=a;
+    b.onclick=()=>{
+      if(n!==q.right){tries++;b.disabled=true;b.className='wrong';note.textContent='Not quite. '+q.hint;return}
+      b.className='right';for(const x of ans.children)x.disabled=true;
+      S.quiz??={};const id=L.site.id+i,win=S.quiz[id]?0:tries?20:50;S.quiz[id]=1;if(win)earn(win);else chime([880,1320]);
+      note.textContent='Yes! '+q.why+(win?` You earned ${win} coins.`:'');
+      const nx=document.createElement('button');nx.className='main';nx.textContent=i<asks().length-1?'Next question':'Get your stamp';nx.onclick=()=>i<asks().length-1?quiz(i+1):stamp();box.append(nx);nx.focus()};
+    return b}));
+  box.replaceChildren(img,t,ans,note);if(!$('dQuiz').open)open('dQuiz')}
+const badge=s=>{const d=document.createElement('div');d.className='stamp';d.innerHTML=`<svg viewBox="0 0 84 60"${s.even?' fill-rule="evenodd"':''}><path d="${s.icon}"/></svg>${s.name}<br><small>${s.country}</small>`;return d};
+const nextStop=()=>TOUR.find(id=>!(S.stamps||[]).includes(SITES[id].name));
+function stamp(){
+  const s=L.site,had=nextStop()===undefined;chime([660,880,1100,1320,1760]);$('qhead').textContent='Well done!';
+  S.stamps=[...new Set([...(S.stamps||[]),s.name])];save();
+  const n=nextStop(),box=document.createElement('div'),p=document.createElement('p'),row=document.createElement('div');box.className='done';row.className='row2';
+  const all=!n&&!had;p.textContent=all?'You have seen all seven wonders of the world. You are a World Explorer!':`You finished ${s.name} and earned your stamp. You have ${S.stamps.length} of 7.`;
+  const b=(t,f,main)=>{const x=document.createElement('button');x.textContent=t;x.onclick=f;if(main)x.className='main';row.append(x);return x};
+  b('Look around again',()=>$('dQuiz').close());
+  const first=n?b('Next: '+SITES[n].name,()=>{L=null;$('dQuiz').close();lesson(n)},true):b('Explore freely',()=>{leave();$('dQuiz').close();P.h=P.ground+150},true);
+  if(n)b('See my passport',()=>{leave();$('dQuiz').close();P.h=P.ground+150;tour()});
+  if(all){const g=document.createElement('div');g.className='stamps';g.append(...TOUR.map(id=>badge(SITES[id])));box.append(g)}else box.append(badge(s));
+  box.append(p,row);$('quiz').replaceChildren(box);first.focus()}
+function tour(){
+  const got=S.stamps||[],n=nextStop();
+  $('tourtext').textContent=n?`Visit all seven places and fill your passport. You have ${got.length} of 7 stamps.`:'Your passport is full. You are a World Explorer! Visit any place again.';
+  $('stops').replaceChildren(...TOUR.map(id=>{const s=SITES[id],b=document.createElement('button');b.className='stop'+(got.includes(s.name)?' got':'')+(id===n?' main':'');
+    b.append(badge(s));b.setAttribute('aria-label',s.name+(got.includes(s.name)?', stamp earned':''));b.onclick=()=>{$('dTour').close();playing?lesson(id):begin(()=>lesson(id))};return b}));
+  open('dTour')}
+function leave(){picture.gamma=1;L=null;hush();lessonHud(false);$('read').hidden=false}
+$('bLeave').onclick=leave;
+
+/* ---------- Start ---------- */
+$('coins').textContent=S.coins;drawRides();
+let booted=false;
+async function begin(first){
+  for(const id of['go','goLesson'])$(id).disabled=true;
+  if(!booted){booted=true;
+    const load=g=>C.Model.fromGltfAsync({url:URL.createObjectURL(new Blob([JSON.stringify(g)],{type:'model/gltf+json'})),show:false});
+    for(const[n,f]of Object.entries(SHAPES))models[n]=scene.primitives.add(await load(f().gltf()));
+  }
+  const ready=first();
+  if(!playing){await ready;playing=true;$('start').hidden=true;for(const id of['top','bottom','drive','lift'])$(id).hidden=false;document.activeElement.blur()}}
+$('go').onclick=()=>begin(async()=>{await travel(PLACES.find(p=>!S.found.includes(p.name))||PLACES[0]);setTimeout(()=>toast('Follow the yellow beam',TOUCH?'Hold the buttons to move':'Arrow keys to move, W and S to go up and down'))});
+$('goLesson').onclick=tour;
+$('pLesson').onclick=()=>{$('dPlaces').close();tour()};
+window.game={lesson,SITES,P,S,cam,keys,scene,travel,ride,PLACES,look,get L(){return L},get coins(){return coins}};
+}
+</script>
+</body>
+</html>
