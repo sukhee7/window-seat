@@ -4,8 +4,8 @@ const C=h=>new T.Color(h);
 export const TIMES={
   morning:{name:'Morning',az:118,el:24,top:'#3f7fc4',mid:'#a9cbe6',low:'#ffe0bd',sun:'#ffdcae',power:3.5,sky:.62,fog:'#dcd7d2',dense:.00062,cloud:'#fff3e6',shade:'#a9b4cc',exposure:1.02,night:0},
   day:{name:'Midday',az:150,el:56,top:'#1f64b8',mid:'#7fb6e6',low:'#d8e9f4',sun:'#fff6e6',power:3.7,sky:.7,fog:'#c9dcea',dense:.00045,cloud:'#ffffff',shade:'#b4c3d6',exposure:.92,night:0},
-  sunset:{name:'Sunset',az:248,el:11,top:'#35508f',mid:'#d98e7d',low:'#ffb066',sun:'#ffad66',power:3.7,sky:.55,fog:'#eab693',dense:.0007,cloud:'#ffc9a0',shade:'#8a6c8f',exposure:1.05,night:0},
-  night:{name:'Moonlight',az:152,el:44,top:'#050b22',mid:'#122450',low:'#2b4274',sun:'#a9c4ff',power:1.25,sky:.34,fog:'#1b2c52',dense:.0007,cloud:'#5a6f9e',shade:'#16213f',exposure:1.25,night:1}};
+  sunset:{name:'Sunset',az:248,el:11,top:'#35508f',mid:'#d98e7d',low:'#ffb066',sun:'#ffad66',power:3.7,sky:.95,fog:'#eab693',dense:.0007,cloud:'#ffc9a0',shade:'#8a6c8f',exposure:1.05,night:0},
+  night:{name:'Moonlight',az:152,el:44,top:'#050b22',mid:'#122450',low:'#2b4274',sun:'#a9c4ff',power:1.9,sky:.85,fog:'#1b2c52',dense:.0007,cloud:'#5a6f9e',shade:'#16213f',exposure:1.25,night:1}};
 const COMMON=`
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
