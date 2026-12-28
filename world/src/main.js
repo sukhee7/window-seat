@@ -32,7 +32,7 @@ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.
 		directLight.color *= receiveShadow ? getShadow( directionalShadowMap[ 1 ], directionalLightShadows[ 1 ].shadowMapSize, 1.0, directionalLightShadows[ 1 ].shadowBias, directionalLightShadows[ 1 ].shadowRadius, vDirectionalShadowCoord[ 1 ] ) : 1.0;
 		#endif
 `)}
-const scene=new T.Scene(),camera=new T.PerspectiveCamera(58,1,.35,6500);scene.fog=new T.FogExp2(0xffffff,.0006);
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(58,1,.35,WD.far||6500);scene.fog=new T.FogExp2(0xffffff,.0006);
 const maxA=renderer.capabilities.getMaxAnisotropy(),tx=makeTextures(hi?1024:512);for(const t of Object.values(tx))for(const m of t.isTexture?[t]:Object.values(t))m.anisotropy=Math.min(maxA,hi?12:4);
 const std=(t,o={})=>new T.MeshStandardMaterial({...(t?.isTexture?{map:t}:t),vertexColors:true,roughness:.8,...o}),N=v=>new T.Vector2(v,v);
 const wind={value:0};
