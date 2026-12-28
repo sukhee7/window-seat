@@ -1,5 +1,5 @@
 // The Taj Mahal and its buildings at real size. +z is south (the garden), +x is east, y is up. Garden level is 0.
-import{Geo,arch,rad}from'./geo.js';
+import{Geo,arch,rad}from'../geo.js';
 const merlons=(g,mat,F,u0,u1,y,w=.8,h=1)=>{const n=Math.max(1,Math.round((u1-u0)/w)),s=(u1-u0)/n;for(let i=0;i<n;i++){const c=u0+(i+.5)*s,o=[[c-s*.42,y],[c+s*.42,y],[c+s*.42,y+h*.45],[c+s*.2,y+h*.75],[c,y+h],[c-s*.2,y+h*.75],[c-s*.42,y+h*.45]];g.face(mat,F,o,[],.1);g.face(mat,{o:[F.o[0],F.o[1]],a:F.a+180},o.map(([a,b])=>[-a,b]).reverse(),[],.1)}};
 const onion=(g,mat,x,z,y,r,h,m=40)=>g.turn(mat,x,z,[[r*.9,0,.7],[r*.985,.06,.85],[r*1.05,.14],[r*1.085,.23],[r*1.07,.33],[r*1.01,.43],[r*.9,.53],[r*.745,.63],[r*.565,.72],[r*.385,.8],[r*.235,.87],[r*.12,.93],[r*.05,.975],[.01,1]].map(([a,t,s])=>[a,y+t*h,s]),m);
 const lotus=(g,mat,x,z,y,r,h,n=16)=>{for(const[k,o]of[[1,0],[.8,.5]])for(let i=0;i<n;i++){const a=(i+o)/n*2*Math.PI,s=Math.sin(a),c=Math.cos(a),t=Math.PI/n*1.1,P=(ra,da,yy)=>[x+Math.sin(a+da)*ra,yy,z+Math.cos(a+da)*ra];g.quad(mat,P(r*k*1.02,-t,y+h*(1-k)),P(r*k*1.02,t,y+h*(1-k)),P(r*k*.62,t*.7,y+h*(.55+(1-k))),P(r*k*.62,-t*.7,y+h*(.55+(1-k))))}

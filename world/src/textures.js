@@ -41,6 +41,13 @@ export function makeTextures(N){
     grass:surface(N,(x,y,i)=>{const v=C[i],w=A[i];let c=mixc([84,106,40],[134,152,72],v*.95);c=mixc(c,[164,160,92],S(.45,.75,w)*.6);return[...c,v]},[7,7],1.6),
     soil:surface(N,(x,y,i)=>{let c=mixc([176,154,116],[134,112,80],A[i]);c=mixc(c,[118,126,66],S(.5,.66,B[i])*.7);return[...c.map(v=>v+(C[i]-.5)*22),C[i]]},[24,24],1.4),
     plaster:surface(N>>1,(x,y)=>{const i=(y*N|0)*N+(x*N|0);const wx=(x*2)%1,wy=(y*2)%1,win=wx>.32&&wx<.68&&wy>.3&&wy<.78,fr=wx>.27&&wx<.73&&wy>.25&&wy<.83,l=wy<.06;let c=[232,224,212].map(v=>v-A[i]*34+(C[i]-.5)*12);if(fr)c=c.map(v=>v*.86);if(win)c=[52,58,64];if(l)c=c.map(v=>v*.8);return[...c,win?0:l?1.3:fr?1.15:1]},[7,6.4],3),
+    rock:surface(N,(x,y,i)=>{const a=Math.abs(A[i]-.5)*2,b=Math.abs(B[(i*3+77)%(N*N)]-.5)*0,cr=S(.0,.05,Math.abs(A[i]-.47))*S(0,.06,Math.abs(B[i]-.53)),v=.5+(B[i]-.5)*1.2+(C[i]-.5)*.5;let c=[214,208,200].map(q=>q*(.62+.42*v)*(.68+.32*cr));return[...c,v*1.6+cr*.9]},[17,17],2),
+    forest:surface(N,(x,y,i)=>{let m=9;const gx=x*14,gy=y*14;for(let q=-1;q<2;q++)for(let w=-1;w<2;w++){const X=Math.floor(gx)+q,Y=Math.floor(gy)+w,id=((X+14)%14)*31+((Y+14)%14)*17,dx=X+.15+.7*rnd(id+3)-gx,dy=Y+.15+.7*rnd(id+9)-gy;m=Math.min(m,Math.hypot(dx,dy)/(.62+.4*rnd(id+1)))}const v=Math.max(0,1-m*m),k=v*.75+C[i]*.35;return[...mixc([22,36,14],[104,128,52],Math.min(1,k)),v*2+C[i]*.5]},[38,38],2.4),
+    ashlar:stone([222,212,190],[186,172,146],[5,5],4,8,.75),
+    rubble:surface(N,(x,y,i)=>{let m=9,m2=9,best=0;const gx=x*7,gy=y*11;for(let q=-1;q<2;q++)for(let w=-1;w<2;w++){const X=Math.floor(gx)+q,Y=Math.floor(gy)+w,id=((X+7)%7)*31+((Y+11)%11)*17,d=Math.hypot(X+.2+.6*rnd(id+3)-gx,Y+.2+.6*rnd(id+9)-gy);if(d<m){m2=m;m=d;best=id}else if(d<m2)m2=d}const j=S(.02,.13,m2-m),t=(rnd(best)-.5)*46;let c=mixc([206,198,180],[160,152,136],S(.4,.7,A[i])*.5).map(v=>v+t+(C[i]-.5)*30);return[...mixc([96,86,68],c,j),j*1.1+C[i]*.4]},[5,5],2.4),
+    brick:stone([188,164,136],[150,124,98],[3,3],6,18,.6),
+    thatch:surface(N>>1,(x,y)=>{const i=(y*N|0)*N+((x*6%1)*N|0),v=C[i]*.7+B[i]*.3+((y*6)%1)*.2;return[...mixc([112,88,46],[196,166,98],v),v]},[3,3],3),
+    tile:surface(N>>1,(x,y)=>{const u=(x*10)%1,v=(y*10)%1,i=(y*N|0)*N+(x*N|0),h=Math.sin(u*Math.PI),id=(x*10|0)*7+(y*10|0)*13;return[...mixc([128,62,40],[206,120,82],h*.7+rnd(id)*.35).map(k=>k*(v<.12?.65:1)+(C[i]-.5)*20),h+(1-v)*.4]},[.32,.32],2.4),
     bark:surface(N>>2,(x,y)=>{const i=(y*N|0)*N+((x*4%1)*N|0),v=C[i]*.6+B[i]*.4;return[...mixc([70,54,40],[132,110,86],v),v]},[1.2,2],3)};
   // moving water: only a direction map
   {const n=256,h=new Float32Array(n*n),r=rng(3),w=Array.from({length:26},()=>{const a=r()*6.283,k=2+r()*12;return[Math.round(Math.cos(a)*k),Math.round(Math.sin(a)*k),r()*6.283,1/(1.5+k)]});
