@@ -90,5 +90,5 @@ export default{key:'colosseum',name:'Colosseum',country:'Italy',blurb:'Drive und
     // solids: rings with ways in at the four main gates, and the arena floor
     const gate=(x,z)=>(Math.abs(z)<4.2&&x>0)||(Math.abs(x)<0);
     solid.fn(-96,96,-80,80,(x,z)=>{const n=z<4,o=E(x,z,n?95:87,n?79:71);if(o>1)return-1e9;if(E(x,z,45,30)<1)return x>3.6?4.25:-1e9;if(gate(x,z))return x>46?Math.min(4.25,Math.max(.1,(100-x)*.09)):4.25;return 60},true);
-    solid.fn(-96,96,-80,80,(x,z)=>{const n=z<4;if(E(x,z,95,79)<1&&E(x,z,82,66)>1&&n)return 49;const e=E(x,z,87,71);if(e>1)return-1e9;return E(x,z,45,30)<1?4.3:5+18*Math.max(0,(e-.52)/.48)},false);
-    solid.fn(-134,-122,79,105,(x,z)=>Math.abs(z-92)<3?-1e9:12,true);solid.box(-133,-123,79,105,22,false)}};
+    const bowl=(x,z)=>{const n=z<4;if(E(x,z,95,79)<1&&E(x,z,82,66)>1&&n)return 49;const e=E(x,z,87,71);if(e>1)return-1e9;return E(x,z,45,30)<1?4.3:5+18*Math.max(0,(e-.52)/.48)};solid.fn(-96,96,-80,80,bowl,false).hollow=true;solid.fn(-96,96,-80,80,(x,z)=>gate(x,z)&&x>44?1:bowl(x,z),'cam');
+    solid.fn(-134,-122,79,105,(x,z)=>Math.abs(z-92)<3?-1e9:12,true);solid.box(-133,-123,79,105,22,false).hollow=true}};
