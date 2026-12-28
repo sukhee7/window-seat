@@ -160,7 +160,8 @@ function safe(x,z){const w=WD.road?.(x,z);if(w)return[w[0],w[1],solid.top(w[0],w
 function open(x,z,f,back){const boat=P.ride==='boat',px=P.pos.x,pz=P.pos.z,s=back?-1:1,d=Math.hypot(x-px,z-pz);
   if(boat){for(const q of[0,3.2]){const X=x+f.x*q*s,Z=z+f.z*q*s,y=wet(X,Z);if(y==null||solid.top(X,Z,true,1.2)>y+.35)return false}return true}
   const pad=P.ride==='car'?1:.45,g=solid.top(px,pz,true),t=solid.top(x,z,true),tp=solid.top(x,z,true,pad),lim=1.25+d*1.3;if(g-t>lim||(tp-g>lim&&tp>solid.top(px,pz,true,pad)-.01))return false;
-  const w=wet(x,z);if(w!=null&&t<w+.15)return false;const X=x+f.x*1.6*s,Z=z+f.z*1.6*s,a=solid.top(X,Z,true),w2=wet(X,Z);return g-a<lim+2&&a-g<lim+2.1&&!(w2!=null&&a<w2+.1)}
+  const w=wet(x,z);if(w!=null&&t<w+.15)return false;if(t-land(x,z)<.5&&land(px+f.x*3.5*s,pz+f.z*3.5*s)-land(px,pz)>3.9)return false;// too steep to climb
+  const X=x+f.x*1.6*s,Z=z+f.z*1.6*s,a=solid.top(X,Z,true),w2=wet(X,Z);return g-a<lim+2&&a-g<lim+2.1&&!(w2!=null&&a<w2+.1)}
 const near=[22,-22,44,-44,66,-66,84,-84];
 function drive(dt){
   const r=RIDES[P.ride],fly=P.ride==='plane',boat=P.ride==='boat',k=mode==='play'?keys:{};P.boost=Math.max(0,P.boost-dt);const top=r.speed*(P.boost?1.7:1)*(1+.08*(S.up?.[P.ride]?.speed||0));
@@ -179,7 +180,7 @@ function drive(dt){
     if(P.stuck>.6){let to=null;for(let a=15;a<=180&&to==null;a+=15)for(const s of[1,-1]){const g=fwd(P.h+a*s);if([1.2,3,5].every(q=>open(P.pos.x+g.x*q,P.pos.z+g.z*q,g))){to=a*s;break}}if(to!=null)P.h+=Math.sign(to)*Math.min(Math.abs(to)*4,130)*dt;else if(P.stuck>1.5){const s=boat?afloat(P.pos.x+f.x*-9,P.pos.z-f.z*9):safe(P.pos.x-f.x*6,P.pos.z-f.z*6);n.x=s[0];n.z=s[1];P.stuck=0;look.jump=true}}
     if(boat){const g=(wet(n.x,n.z)??y),u=clamp(P.v/r.speed,0,1.3);n.y=ease(y,g+.12*u+Math.sin(time*1.7+n.x*.05)*.06+Math.sin(time*6.1)*.04*u,8,dt);P.pitch=ease(P.pitch,u*7*(k.fwd&&u<.7?1.5:.75)+Math.sin(time*5.2)*1.3*u,4,dt);P.roll=ease(P.roll,P.turn/r.turn*17*clamp(u*1.6,0,1)+Math.sin(time*1.3)*1.5,4,dt);P.pos.copy(n);
       if(P.v>8&&Math.random()<dt*(tier?150:60)*u){const s=Math.random()<.5?-1:1,q=life.spark(n.x+f.x*1.4-f.z*s*1.05,n.y+.25,n.z+f.z*1.4+f.x*s*1.05,-f.z*s*(3+Math.random()*3)+f.x*P.v*.45,1.6+Math.random()*2.2,f.x*s*(3+Math.random()*3)+f.z*P.v*.45,.75,.34,TIMES[S.set.time].night?'#8fa6cc':'#f4fbff',9);q.grow=1.3}}
-    else{const g=solid.top(n.x,n.z,true),a=clamp(solid.top(n.x+f.x*1.4,n.z+f.z*1.4,true),g-2.6,g+(solid.top(n.x+f.x*1.4,n.z+f.z*1.4,true)>g+3?0:3)),b=clamp(solid.top(n.x-f.x*1.4,n.z-f.z*1.4,true),g-2.6,g+(solid.top(n.x-f.x*1.4,n.z-f.z*1.4,true)>g+3?0:3)),G=Math.max(g,(a+b)/2-.05);n.y=ease(y,G,G>y?16:10,dt);
+    else{const g=solid.top(n.x,n.z,true),a=clamp(solid.top(n.x+f.x*1.4,n.z+f.z*1.4,true),g-2.6,g+(solid.top(n.x+f.x*1.4,n.z+f.z*1.4,true)>g+3?0:3)),b=clamp(solid.top(n.x-f.x*1.4,n.z-f.z*1.4,true),g-2.6,g+(solid.top(n.x-f.x*1.4,n.z-f.z*1.4,true)>g+3?0:3)),G=Math.max(g,(a+b)/2-.05);n.y=Math.max(ease(y,G,G>y?16:10,dt),g-1);
     P.pitch=ease(P.pitch,clamp(Math.atan2(clamp(a-b,-3.4,3.4),2.8)/rad,-45,45)-(k.fwd&&P.v<top*.6?1.6:0),9,dt);P.roll=ease(P.roll,P.ride==='bike'?P.turn/r.turn*30*clamp(Math.abs(P.v)/12,0,1):-P.turn/r.turn*3.5*clamp(P.v/14,0,1),6,dt);P.pos.copy(n);
     if(Math.abs(P.v)>6&&Math.random()<dt*26){const q=life.spark(n.x-f.x*1.7+(Math.random()-.5)*1.4,n.y+.15,n.z-f.z*1.7,(Math.random()-.5)*1.2-f.x,.7+Math.random(),(Math.random()-.5)*1.2-f.z,1.1,.9,TIMES[S.set.time].night?'#1d2436':'#8f7a62',-.2,1);q.grow=2.4}}}
   if(P.boost&&Math.random()<dt*60){const q=life.spark(P.pos.x+(Math.random()-.5)*2,P.pos.y+1,P.pos.z,0,0,0,.7,.7,'#ffb52e',0,0);q.glow=3}
@@ -284,7 +285,7 @@ function drawMap(){const s=map.canvas.width,z=WD.zoom||.36,g=map;g.save();g.clea
 /* ---------- Every frame ---------- */
 let since=0,n=0,sum=0,cnt=0,slowT=0,fails=0,before=0,lock=false,smooth=1/60;
 function tick(now){requestAnimationFrame(tick);if(document.hidden||tick.hold){T0=now;return}const raw=(now-T0)/1000;T0=now;const dt=Math.min(.06,Math.max(.001,raw));smooth+=(dt-smooth)*(Math.abs(dt-smooth)>.02?.6:.18);frame(smooth);
-  if(raw<.25&&mode==='play'){sum+=raw;cnt++}if(sum>1.6){const fps=cnt/sum;sum=cnt=0;tick.fps=fps;pace(fps)}}
+  if(raw<1.2&&mode==='play'){sum+=raw;cnt++}if(sum>1.6&&cnt>2){const fps=cnt/sum;sum=cnt=0;tick.fps=fps;pace(fps)}}
 // keep it smooth: step down when frames are slow, step up when there is room, and stop trying if it does not help
 function pace(fps){if(fixed||lock)return;if(before){const gain=fps/before;before=0;if(gain<1.06){if(++fails>=2){setRung(rung-2);lock=true;return}}else fails=0}
   if(fps<48){slowT++;if(slowT>=2&&rung<LADDER.length-1){before=fps;slowT=0;setRung(rung+1);keep()}else if(fps<22&&rung===LADDER.length-1&&tier&&!tick.told){tick.told=1;toast('Running slowly?','Open the menu and choose '+(tier===2?'Medium':'Fast')+' picture quality.')}}
@@ -296,4 +297,4 @@ const script=u=>new Promise((r,x)=>{const e=document.createElement('script');e.s
 (async()=>{if(!KEY){picker();return}document.title='Window Seat: '+WD.name;$('loadname').textContent=$('name').textContent=WD.name;$('blurb').textContent=WD.blurb;await step(4,'Opening the map');if(!window.LESSONS?.[KEY])try{await script('data/'+KEY+'.js')}catch{$('loadtext').textContent='Could not load. Check your internet and try again.';return}DATA=window.LESSONS[KEY];
   await build();size();setTime(Q.get('t')||S.set.time);snapMap();await step(100,'Ready');$('coins').textContent=S.coins;drawRides();goal();look(1);$('load').hidden=true;$('title').hidden=false;$('go').focus({preventScroll:true});requestAnimationFrame(tick);
   $('go').onclick=()=>{sound.start();$('title').hidden=true;mode='play';look.jump=true;hud(true);goal();toast(stop<5?'Follow the gold arrow to the star':'Welcome back',TOUCH?'Hold the buttons to move. Slide to look around.':'Arrow keys to move, W and S to climb and dive.')}})();
-window.world={WD,open,wet,spot,next,setRung,get rung(){return rung},T,P,S,cam,keys,scene,camera,renderer,STOPS,frame,setTime,setRide,tick,look,solid,get finds(){return finds},get rings(){return rings},get mode(){return mode},set mode(v){mode=v},get stop(){return stop},set stop(v){stop=v},set show(v){show=v},arrive,quiz,stamp,back,hud,goal};
+window.world={pace,WD,open,wet,spot,next,setRung,get rung(){return rung},T,P,S,cam,keys,scene,camera,renderer,STOPS,frame,setTime,setRide,tick,look,solid,get finds(){return finds},get rings(){return rings},get mode(){return mode},set mode(v){mode=v},get stop(){return stop},set stop(v){stop=v},set show(v){show=v},arrive,quiz,stamp,back,hud,goal};

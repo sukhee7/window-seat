@@ -14,7 +14,7 @@ const P=(i,u=0)=>[...side(i,u)],mid=k=>TOWERS[k];
 const T5=TOWERS[5],T7=TOWERS[7],SIG=TOWERS[9];
 export default{key:'wall',name:'Great Wall',country:'China',blurb:'Drive along the top of the wall, through its watchtowers, and soar over the green mountains.',
   icon:'M2 60q10-16 22-14 10 2 16-10 6-10 18-8 14 2 22-14v14q-8 12-22 11-10-1-15 8-7 14-20 12-10-1-17 12zM16 47V33h-2v-6h4v3h4v-3h4v3h4v-3h4v6h-2v13zM54 29V15h-2V9h4v3h4V9h4v3h4V9h4v6h-2v13z',
-  start:[330,190,560,-40],centre:[-120,-60],radius:1250,map:1000,zoom:.3,shadow:[-120,-60,900],dusty:'#7f8f63',mapSide:'#4f6f38',haze:.95,ceiling:640,
+  start:[330,190,560,-40],centre:[-120,-60],radius:1250,map:1000,zoom:.3,shadow:[-120,-60,900],dusty:'#7f8f63',mapSide:'#4f6f38',haze:.6,ceiling:640,
   title:{c:[-60,35,-20],r:190,y:52,a:140,w:2.6,span:26},
   animal:{kind:'panda',one:'Panda',many:'pandas',fact:'Real wild pandas live far away, in bamboo forests in the south-west of China.'},
   stops:[],animals:[],rings:[],coins:[],
